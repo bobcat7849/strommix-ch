@@ -21,9 +21,10 @@
           und eines mit neuen Kernkraftwerken.
         </p>
         <p>
-          Die heutigen Zahlen stammen aus den Stundenwerten von Swissgrid. Die
-          2050-Zahlen stammen aus den publizierten Szenarien der
-          BFE-Energieperspektiven 2050+ und der Axpo Energy Reports. Das
+          Die heutigen Zahlen stammen aus den Stundenwerten von Swissgrid und
+          energy-charts.info. Die 2050-Zahlen stammen aus den publizierten
+          Szenarien der BFE-Energieperspektiven 2050+ und der Axpo Energy
+          Reports. Das
           Stromgesetz 2024 hat das Neubauverbot für Kernkraftwerke aufgehoben
           und Ausbauziele für erneuerbare Energien gesetzt. Ob die Schweiz neue
           Kernkraftwerke baut, ist offen — deshalb lohnt der Vergleich.
@@ -33,9 +34,78 @@
       <section id="heute" aria-labelledby="heute-titel">
         <h2 id="heute-titel">Heute</h2>
         <p>
-          Hier erscheinen der Sommer- und der Wintertag des heutigen Strommix
-          mit Erzeugung, Netzverbrauch und Nettoimporten.
+          Zwei echte Tagesverläufe zeigen, wie die Schweiz heute durch einen
+          Sommer- und einen Wintertag kommt: Erzeugung nach Erzeugungsart,
+          Netzverbrauch und Nettoimporte.
         </p>
+
+        <figure>
+          <img
+            class="chart"
+            src="assets/charts/heute_sommer.svg"
+            width="640"
+            height="620"
+            alt="Gestapeltes Flächendiagramm für den 20. August 2024: Netzverbrauch 4,8 bis 7,7 GW, Photovoltaik am Mittag bis 3,9 GW, durchgehend Nettoexport bis 5,2 GW."
+          />
+          <figcaption>
+            <p class="kurerklaerung">
+              Am 20. August 2024 lieferte die Photovoltaik am Mittag bis zu 3,9
+              GW. Die Schweiz exportierte den ganzen Tag Strom, am Abend bis zu
+              5,2 GW netto, weil Wasser- und Kernkraft mehr produzierten als das
+              Land verbrauchte.
+            </p>
+            <p class="quelle">
+              Quellen:
+              <a
+                href="https://www.swissgrid.ch/de/home/customers/topics/energy-data-ch.html"
+                >Swissgrid Energieübersicht Schweiz</a
+              >
+              (Netzverbrauch, Import/Export) und
+              <a href="https://energy-charts.info/charts/power/chart.htm?l=de&amp;c=CH"
+                >energy-charts.info</a
+              >
+              (Produktion). Stand: 2026-11-30. Referenztag: 2024-08-20.
+            </p>
+            <p class="hinweis">
+              Photovoltaik: Erwartungswerte (Modellschätzung für dezentrale
+              Anlagen), keine Messwerte.
+            </p>
+          </figcaption>
+        </figure>
+
+        <figure>
+          <img
+            class="chart"
+            src="assets/charts/heute_winter.svg"
+            width="640"
+            height="620"
+            alt="Gestapeltes Flächendiagramm für den 23. Januar 2024: Netzverbrauch 7,1 bis 9,1 GW, Kernkraft rund 3,0 GW, in der Nacht Nettoimport bis 1,9 GW."
+          />
+          <figcaption>
+            <p class="kurerklaerung">
+              Am 23. Januar 2024 lag der Netzverbrauch zwischen 7,1 und 9,1 GW.
+              Weil die Photovoltaik fast nichts lieferte, importierte die
+              Schweiz in der Nacht bis zu 1,9 GW netto; die Kernkraft steuerte
+              rund 3,0 GW bei.
+            </p>
+            <p class="quelle">
+              Quellen:
+              <a
+                href="https://www.swissgrid.ch/de/home/customers/topics/energy-data-ch.html"
+                >Swissgrid Energieübersicht Schweiz</a
+              >
+              (Netzverbrauch, Import/Export) und
+              <a href="https://energy-charts.info/charts/power/chart.htm?l=de&amp;c=CH"
+                >energy-charts.info</a
+              >
+              (Produktion). Stand: 2026-11-30. Referenztag: 2024-01-23.
+            </p>
+            <p class="hinweis">
+              Photovoltaik: Erwartungswerte (Modellschätzung für dezentrale
+              Anlagen), keine Messwerte.
+            </p>
+          </figcaption>
+        </figure>
       </section>
 
       <section
@@ -67,9 +137,26 @@
       <section id="methodik" aria-labelledby="methodik-titel">
         <h2 id="methodik-titel">Methodik und Quellen</h2>
         <p>
-          Die Methodik erklärt die Wahl der Referenztage, die Herleitung der
-          Szenariotage und den Vorbehalt, dass Szenarien Modelle verschiedener
-          Studien mit unterschiedlichen Annahmen sind.
+          Die Referenztage «heute» folgen der Regel A-01: ein normaler Werktag
+          ohne Feiertag, ohne Zeitumstellung, ohne Extremwetterlage und mit
+          vollständigen 24 Stundenwerten. Gewählt sind der Dienstag 20. August
+          2024 (Sommer) und der Dienstag 23. Januar 2024 (Winter); beide liegen
+          beim Tagesverbrauch auf dem Median der Werktage ihrer Jahreszeit
+          (Juli/August bzw. Januar 2024).
+        </p>
+        <p>
+          Netzverbrauch und Import/Export stammen aus der Swissgrid
+          Energieübersicht Schweiz, die Produktion nach Erzeugungsart aus
+          energy-charts.info. Nettoimport = Import − Export. Pumpspeicher:
+          Turbinieren zählt zu Speicherwasserkraft; Pumpstrom ist im
+          Netzverbrauch enthalten. Die Photovoltaik-Werte sind Erwartungswerte
+          (A-06).
+        </p>
+        <p>
+          Die Szenariotage 2050 werden aus den publizierten Szenarien der
+          BFE-Energieperspektiven 2050+ und der Axpo Energy Reports hergeleitet.
+          Szenarien sind Modelle verschiedener Studien mit unterschiedlichen
+          Annahmen, keine Vorhersage.
         </p>
       </section>
 

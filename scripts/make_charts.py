@@ -29,7 +29,7 @@ def season_of(path: Path) -> str:
     raise ValueError(f"{path.name}: Jahreszeit sommer/winter fehlt im Dateinamen.")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, out_dir: Path | None = None) -> int:
     paths = sorted(DATA_DIR.glob("*.json")) if argv is None else [Path(name) for name in argv]
     if not paths:
         print("Keine Datendateien in data/ gefunden.")
@@ -55,11 +55,12 @@ def main(argv: list[str] | None = None) -> int:
     if not ok:
         return 1
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    target_dir = OUT_DIR if out_dir is None else Path(out_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
     for _season, entries in datasets.items():
         y_max = svg_charts.season_y_max(data for _, data in entries)
         for path, data in entries:
-            target = OUT_DIR / f"{path.stem}.svg"
+            target = target_dir / f"{path.stem}.svg"
             target.write_text(svg_charts.generate_svg(data, y_max=y_max), encoding="utf-8")
             print(target)
 

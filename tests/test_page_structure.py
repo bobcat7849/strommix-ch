@@ -29,6 +29,10 @@ class PageParser(HTMLParser):
         self.section_text: dict[str, list[str]] = {}
         self.current_section: str | None = None
         self.images: list[str] = []
+        self.figures: list[dict[str, object]] = []
+        self.current_figure: dict[str, object] | None = None
+        self.in_figcaption = False
+        self.paragraph_class = ""
         self.resource_refs: list[tuple[str, str, str]] = []
         self.scripts: list[dict[str, str | None]] = []
 
@@ -39,9 +43,30 @@ class PageParser(HTMLParser):
             self.current_section = section_id
             self.section_ids.append(section_id)
             self.section_text.setdefault(section_id, [])
+        if tag == "figure":
+            self.current_figure = {
+                "section": self.current_section,
+                "src": "",
+                "alt": "",
+                "caption": [],
+                "kurerklaerung": [],
+                "links": [],
+            }
+            self.figures.append(self.current_figure)
+        if tag == "p":
+            self.paragraph_class = attributes.get("class") or ""
         image_src = attributes.get("src")
         if tag == "img" and image_src:
             self.images.append(image_src)
+            if self.current_figure is not None:
+                self.current_figure["src"] = image_src
+                self.current_figure["alt"] = attributes.get("alt") or ""
+        if tag == "figcaption":
+            self.in_figcaption = True
+        if tag == "a" and self.current_figure is not None and attributes.get("href"):
+            links = self.current_figure["links"]
+            assert isinstance(links, list)
+            links.append(attributes["href"])
         if tag == "script":
             self.scripts.append(attributes)
         for attribute in ("src", "href"):
@@ -50,12 +75,26 @@ class PageParser(HTMLParser):
                 self.resource_refs.append((tag, attribute, value))
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "p":
+            self.paragraph_class = ""
+        if tag == "figcaption":
+            self.in_figcaption = False
+        if tag == "figure":
+            self.current_figure = None
         if tag == "section":
             self.current_section = None
 
     def handle_data(self, data: str) -> None:
         if self.current_section:
             self.section_text[self.current_section].append(data)
+        if self.in_figcaption and self.current_figure is not None:
+            caption = self.current_figure["caption"]
+            assert isinstance(caption, list)
+            caption.append(data)
+            if "kurerklaerung" in self.paragraph_class:
+                kurerklaerung = self.current_figure["kurerklaerung"]
+                assert isinstance(kurerklaerung, list)
+                kurerklaerung.append(data)
 
 
 def _parse() -> PageParser:
@@ -120,3 +159,67 @@ def test_nojekyll_exists_at_repository_root() -> None:
 def test_no_eszett_in_page_or_style() -> None:
     assert "ß" not in INDEX.read_text(encoding="utf-8")
     assert "ß" not in STYLE.read_text(encoding="utf-8")
+
+
+def _heute_figures() -> list[dict[str, object]]:
+    return [figure for figure in _parse().figures if figure.get("section") == "heute"]
+
+
+def _text(figure: dict[str, object], key: str) -> str:
+    parts = figure[key]
+    assert isinstance(parts, list)
+    return " ".join(str(part) for part in parts)
+
+
+def test_heute_shows_two_diagrams() -> None:
+    figures = _heute_figures()
+    assert len(figures) == 2
+    assert {figure["src"] for figure in figures} == {
+        "assets/charts/heute_sommer.svg",
+        "assets/charts/heute_winter.svg",
+    }
+    for figure in figures:
+        assert (ROOT / str(figure["src"])).is_file()
+
+
+def test_heute_alt_texts_are_not_empty() -> None:
+    for figure in _heute_figures():
+        assert str(figure["alt"]).strip()
+
+
+def test_heute_source_line_per_diagram() -> None:
+    for figure in _heute_figures():
+        caption = _text(figure, "caption")
+        assert "Swissgrid" in caption
+        assert "energy-charts" in caption
+        assert "Stand:" in caption
+        assert re.search(r"\d{4}-\d{2}-\d{2}", caption)
+        links = figure["links"]
+        assert isinstance(links, list)
+        assert any(str(link).startswith("https://") for link in links)
+
+
+def test_heute_kurzerklaerung_is_short_and_has_a_number() -> None:
+    for figure in _heute_figures():
+        text = _text(figure, "kurerklaerung").strip()
+        assert text
+        assert len(text.split()) <= 60
+        assert re.search(r"\d", text)
+
+
+def test_heute_reference_day_is_shown_as_iso_date() -> None:
+    for figure in _heute_figures():
+        assert re.search(r"Referenztag: \d{4}-\d{2}-\d{2}", _text(figure, "caption"))
+
+
+def test_methodik_documents_reference_day_rule() -> None:
+    methodik = " ".join(_parse().section_text["methodik"])
+    for keyword in (
+        "Referenztage",
+        "Werktag",
+        "Feiertag",
+        "Zeitumstellung",
+        "Extremwetterlage",
+        "24 Stundenwerte",
+    ):
+        assert keyword in methodik

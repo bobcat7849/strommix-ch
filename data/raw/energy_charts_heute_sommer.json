@@ -1,0 +1,307 @@
+{
+ "quelle": "energy-charts.info (Fraunhofer ISE), API v2 public_power",
+ "quell_url": "https://api.energy-charts.info/v2/public_power?country=ch&start=2024-08-20&end=2024-08-21",
+ "abrufdatum": "2026-11-30",
+ "lizenz": "CC BY 4.0, Namensnennung: energy-charts.info",
+ "einheit": "MW",
+ "hinweis": "Auszug der API-Antwort: nur die fuer den Referenztag benötigten Reihen und Stunden, Werte unveraendert.",
+ "series": [
+  "nuclear",
+  "hydro_run_of_river",
+  "hydro_water_reservoir",
+  "hydro_pumped_storage",
+  "others",
+  "wind_onshore",
+  "solar"
+ ],
+ "data": [
+  {
+   "timestamp": "2024-08-20T00:00:00+02:00",
+   "values": {
+    "nuclear": 2666.4,
+    "hydro_run_of_river": 2425.9,
+    "hydro_water_reservoir": 3797.5,
+    "hydro_pumped_storage": 470.9,
+    "others": 410.1,
+    "wind_onshore": 9.5,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T01:00:00+02:00",
+   "values": {
+    "nuclear": 2734.4,
+    "hydro_run_of_river": 2334.1,
+    "hydro_water_reservoir": 3433.5,
+    "hydro_pumped_storage": 362.3,
+    "others": 410.1,
+    "wind_onshore": 3.1,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T02:00:00+02:00",
+   "values": {
+    "nuclear": 2792.3,
+    "hydro_run_of_river": 2419.3,
+    "hydro_water_reservoir": 3401.9,
+    "hydro_pumped_storage": 316.3,
+    "others": 410.1,
+    "wind_onshore": 0.2,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T03:00:00+02:00",
+   "values": {
+    "nuclear": 2842.4,
+    "hydro_run_of_river": 2198.3,
+    "hydro_water_reservoir": 3499.6,
+    "hydro_pumped_storage": 170.7,
+    "others": 410.1,
+    "wind_onshore": 0.1,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T04:00:00+02:00",
+   "values": {
+    "nuclear": 2856.7,
+    "hydro_run_of_river": 2032.6,
+    "hydro_water_reservoir": 3347.3,
+    "hydro_pumped_storage": 178.3,
+    "others": 410.1,
+    "wind_onshore": 0.2,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T05:00:00+02:00",
+   "values": {
+    "nuclear": 2857.6,
+    "hydro_run_of_river": 2225.4,
+    "hydro_water_reservoir": 3346.4,
+    "hydro_pumped_storage": 315.1,
+    "others": 410.1,
+    "wind_onshore": 0.3,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T06:00:00+02:00",
+   "values": {
+    "nuclear": 2856.6,
+    "hydro_run_of_river": 2282.2,
+    "hydro_water_reservoir": 3250.5,
+    "hydro_pumped_storage": 576.0,
+    "others": 410.1,
+    "wind_onshore": 0.4,
+    "solar": 6.3
+   }
+  },
+  {
+   "timestamp": "2024-08-20T07:00:00+02:00",
+   "values": {
+    "nuclear": 2856.1,
+    "hydro_run_of_river": 2259.8,
+    "hydro_water_reservoir": 3655.3,
+    "hydro_pumped_storage": 565.3,
+    "others": 410.1,
+    "wind_onshore": 0.5,
+    "solar": 188.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T08:00:00+02:00",
+   "values": {
+    "nuclear": 2849.3,
+    "hydro_run_of_river": 1898.3,
+    "hydro_water_reservoir": 4318.0,
+    "hydro_pumped_storage": 859.9,
+    "others": 410.1,
+    "wind_onshore": 1.2,
+    "solar": 664.7
+   }
+  },
+  {
+   "timestamp": "2024-08-20T09:00:00+02:00",
+   "values": {
+    "nuclear": 2858.5,
+    "hydro_run_of_river": 1790.3,
+    "hydro_water_reservoir": 3680.4,
+    "hydro_pumped_storage": 768.7,
+    "others": 410.1,
+    "wind_onshore": 0.7,
+    "solar": 1313.4
+   }
+  },
+  {
+   "timestamp": "2024-08-20T10:00:00+02:00",
+   "values": {
+    "nuclear": 2852.9,
+    "hydro_run_of_river": 1910.3,
+    "hydro_water_reservoir": 3209.1,
+    "hydro_pumped_storage": 566.0,
+    "others": 410.1,
+    "wind_onshore": 1.2,
+    "solar": 2015.6
+   }
+  },
+  {
+   "timestamp": "2024-08-20T11:00:00+02:00",
+   "values": {
+    "nuclear": 2850.2,
+    "hydro_run_of_river": 1912.0,
+    "hydro_water_reservoir": 2392.1,
+    "hydro_pumped_storage": 187.1,
+    "others": 410.1,
+    "wind_onshore": 1.7,
+    "solar": 2717.4
+   }
+  },
+  {
+   "timestamp": "2024-08-20T12:00:00+02:00",
+   "values": {
+    "nuclear": 2850.3,
+    "hydro_run_of_river": 2046.7,
+    "hydro_water_reservoir": 2860.5,
+    "hydro_pumped_storage": 174.3,
+    "others": 410.1,
+    "wind_onshore": 3.7,
+    "solar": 3427.9
+   }
+  },
+  {
+   "timestamp": "2024-08-20T13:00:00+02:00",
+   "values": {
+    "nuclear": 2842.7,
+    "hydro_run_of_river": 2067.4,
+    "hydro_water_reservoir": 1714.0,
+    "hydro_pumped_storage": 117.2,
+    "others": 410.1,
+    "wind_onshore": 8.8,
+    "solar": 3894.5
+   }
+  },
+  {
+   "timestamp": "2024-08-20T14:00:00+02:00",
+   "values": {
+    "nuclear": 2836.8,
+    "hydro_run_of_river": 2004.0,
+    "hydro_water_reservoir": 1527.2,
+    "hydro_pumped_storage": 123.4,
+    "others": 410.1,
+    "wind_onshore": 12.1,
+    "solar": 3935.3
+   }
+  },
+  {
+   "timestamp": "2024-08-20T15:00:00+02:00",
+   "values": {
+    "nuclear": 2831.5,
+    "hydro_run_of_river": 2106.5,
+    "hydro_water_reservoir": 2077.1,
+    "hydro_pumped_storage": 171.2,
+    "others": 410.1,
+    "wind_onshore": 13.4,
+    "solar": 3618.7
+   }
+  },
+  {
+   "timestamp": "2024-08-20T16:00:00+02:00",
+   "values": {
+    "nuclear": 2825.6,
+    "hydro_run_of_river": 2225.2,
+    "hydro_water_reservoir": 2917.5,
+    "hydro_pumped_storage": 452.7,
+    "others": 410.1,
+    "wind_onshore": 12.8,
+    "solar": 2967.3
+   }
+  },
+  {
+   "timestamp": "2024-08-20T17:00:00+02:00",
+   "values": {
+    "nuclear": 2823.1,
+    "hydro_run_of_river": 2355.8,
+    "hydro_water_reservoir": 4292.4,
+    "hydro_pumped_storage": 634.1,
+    "others": 410.1,
+    "wind_onshore": 11.5,
+    "solar": 2046.5
+   }
+  },
+  {
+   "timestamp": "2024-08-20T18:00:00+02:00",
+   "values": {
+    "nuclear": 2822.2,
+    "hydro_run_of_river": 2174.2,
+    "hydro_water_reservoir": 5097.6,
+    "hydro_pumped_storage": 766.7,
+    "others": 410.1,
+    "wind_onshore": 11.2,
+    "solar": 1047.5
+   }
+  },
+  {
+   "timestamp": "2024-08-20T19:00:00+02:00",
+   "values": {
+    "nuclear": 2818.8,
+    "hydro_run_of_river": 2317.2,
+    "hydro_water_reservoir": 5628.4,
+    "hydro_pumped_storage": 754.0,
+    "others": 410.1,
+    "wind_onshore": 9.9,
+    "solar": 312.1
+   }
+  },
+  {
+   "timestamp": "2024-08-20T20:00:00+02:00",
+   "values": {
+    "nuclear": 2821.8,
+    "hydro_run_of_river": 2452.8,
+    "hydro_water_reservoir": 5127.7,
+    "hydro_pumped_storage": 763.1,
+    "others": 410.1,
+    "wind_onshore": 8.1,
+    "solar": 18.9
+   }
+  },
+  {
+   "timestamp": "2024-08-20T21:00:00+02:00",
+   "values": {
+    "nuclear": 2825.7,
+    "hydro_run_of_river": 2380.9,
+    "hydro_water_reservoir": 5235.1,
+    "hydro_pumped_storage": 850.4,
+    "others": 410.1,
+    "wind_onshore": 10.2,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T22:00:00+02:00",
+   "values": {
+    "nuclear": 2828.8,
+    "hydro_run_of_river": 2364.4,
+    "hydro_water_reservoir": 5163.5,
+    "hydro_pumped_storage": 899.1,
+    "others": 410.1,
+    "wind_onshore": 22.3,
+    "solar": 0.0
+   }
+  },
+  {
+   "timestamp": "2024-08-20T23:00:00+02:00",
+   "values": {
+    "nuclear": 2833.7,
+    "hydro_run_of_river": 2175.2,
+    "hydro_water_reservoir": 4119.9,
+    "hydro_pumped_storage": 817.4,
+    "others": 410.1,
+    "wind_onshore": 37.2,
+    "solar": 0.0
+   }
+  }
+ ]
+}
