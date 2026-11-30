@@ -337,3 +337,33 @@ def test_methodik_documents_axpo_recipe_and_caveat() -> None:
         "verschiedener Studien mit unterschiedlichen Annahmen",
     ):
         assert keyword in methodik
+
+
+def _links() -> list[str]:
+    return [
+        value
+        for tag, attribute, value in _parse().resource_refs
+        if tag == "a" and attribute == "href"
+    ]
+
+
+def test_impressum_names_operator_contact_and_non_commercial() -> None:
+    impressum = " ".join(" ".join(_parse().section_text["impressum"]).split())
+    assert "Betreiber" in impressum
+    assert "Kontakt" in impressum
+    assert "privat" in impressum
+    assert "nicht kommerziell" in impressum
+    assert "https://github.com/bobcat7849" in _links()
+
+
+def test_all_used_sources_are_named_and_linked() -> None:
+    links = " ".join(_links())
+    for host_or_path in (
+        "swissgrid.ch",
+        "energy-charts.info",
+        "pubdb.bfe.admin.ch",
+        "axpo.com",
+        "doi.org/10.3929/ethz-c-000801811",
+        "ethz.ch/de/news-und-veranstaltungen",
+    ):
+        assert host_or_path in links
