@@ -1,0 +1,1 @@
+"""Datendateien und Diagrammgenerator."""

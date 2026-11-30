@@ -1,0 +1,64 @@
+:root {
+  color: #1a1a1a;
+  background: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-wrap: break-word;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+}
+
+a {
+  color: #0b5394;
+}
+
+a:focus-visible {
+  outline: 3px solid #0b5394;
+  outline-offset: 2px;
+}
+
+section + section {
+  margin-top: 2.5rem;
+}
+
+figure {
+  margin: 1.5rem 0;
+}
+
+img.chart,
+svg.chart {
+  width: 100%;
+  height: auto;
+}
+
+figcaption {
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 48rem) {
+  main {
+    padding: 2rem;
+  }
+}
