@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from generators.svg_charts import CATEGORIES, DataError, generate_svg, stack_ban
 from scripts.validate_data import load, validate_file
 
 NS = "{http://www.w3.org/2000/svg}"
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _pv(peak: float) -> list[float]:
@@ -194,3 +196,15 @@ def test_fixture_roundtrip_from_data_file_to_svg_file(tmp_path: Path) -> None:
     svg_path.write_text(generate_svg(load(data_path)), encoding="utf-8")
     assert svg_path.is_file()
     assert _root(svg_path.read_text(encoding="utf-8")).get("data-y-max") is not None
+
+
+def test_seasonal_axis_is_identical_across_committed_charts() -> None:
+    for season in ("sommer", "winter"):
+        charts = sorted((ROOT / "assets" / "charts").glob(f"*_{season}.svg"))
+        assert len(charts) >= 2
+        maxima: set[str] = set()
+        for chart in charts:
+            match = re.search(r'data-y-max="(\d+)"', chart.read_text(encoding="utf-8"))
+            assert match is not None, chart
+            maxima.add(match.group(1))
+        assert len(maxima) == 1, (season, maxima)

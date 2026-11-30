@@ -223,3 +223,56 @@ def test_methodik_documents_reference_day_rule() -> None:
         "24 Stundenwerte",
     ):
         assert keyword in methodik
+
+
+def _zero_basis_figures() -> list[dict[str, object]]:
+    return [
+        figure for figure in _parse().figures if figure.get("section") == "ohne-neue-kernkraftwerke"
+    ]
+
+
+def test_zero_basis_shows_two_diagrams() -> None:
+    figures = _zero_basis_figures()
+    assert len(figures) == 2
+    assert {figure["src"] for figure in figures} == {
+        "assets/charts/zero_basis_sommer.svg",
+        "assets/charts/zero_basis_winter.svg",
+    }
+    for figure in figures:
+        assert (ROOT / str(figure["src"])).is_file()
+
+
+def test_zero_basis_alt_texts_are_not_empty() -> None:
+    for figure in _zero_basis_figures():
+        assert str(figure["alt"]).strip()
+
+
+def test_zero_basis_source_line_per_diagram() -> None:
+    for figure in _zero_basis_figures():
+        caption = _text(figure, "caption")
+        assert "BFE" in caption
+        assert "Stand:" in caption
+        links = figure["links"]
+        assert isinstance(links, list)
+        assert any("pubdb.bfe.admin.ch" in str(link) for link in links)
+
+
+def test_zero_basis_kurzerklaerung_is_short_and_has_a_number() -> None:
+    for figure in _zero_basis_figures():
+        text = _text(figure, "kurerklaerung").strip()
+        assert text
+        assert len(text.split()) <= 60
+        assert re.search(r"\d", text)
+
+
+def test_methodik_documents_scenario_day_rule() -> None:
+    methodik = " ".join(" ".join(_parse().section_text["methodik"]).split())
+    for keyword in (
+        "Szenariotag",
+        "Saisonfenster",
+        "1. April",
+        "30. September",
+        "unterschiedlichen Annahmen",
+        "keine Vorhersage",
+    ):
+        assert keyword in methodik
