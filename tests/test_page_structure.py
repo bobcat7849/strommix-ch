@@ -276,3 +276,64 @@ def test_methodik_documents_scenario_day_rule() -> None:
         "keine Vorhersage",
     ):
         assert keyword in methodik
+
+
+def _koexistenz_figures() -> list[dict[str, object]]:
+    return [
+        figure
+        for figure in _parse().figures
+        if figure.get("section") == "mit-neuen-kernkraftwerken"
+    ]
+
+
+def test_koexistenz_shows_two_diagrams() -> None:
+    figures = _koexistenz_figures()
+    assert len(figures) == 2
+    assert {figure["src"] for figure in figures} == {
+        "assets/charts/koexistenz_sommer.svg",
+        "assets/charts/koexistenz_winter.svg",
+    }
+    for figure in figures:
+        assert (ROOT / str(figure["src"])).is_file()
+
+
+def test_koexistenz_alt_texts_are_not_empty() -> None:
+    for figure in _koexistenz_figures():
+        assert str(figure["alt"]).strip()
+
+
+def test_koexistenz_source_line_per_diagram() -> None:
+    for figure in _koexistenz_figures():
+        caption = _text(figure, "caption")
+        assert "Axpo" in caption
+        assert "Stand:" in caption
+        assert re.search(r"\d{4}-\d{2}-\d{2}", caption)
+        links = figure["links"]
+        assert isinstance(links, list)
+        assert any("axpo.com" in str(link) for link in links)
+
+
+def test_koexistenz_kurzerklaerung_is_short_and_names_nuclear_composition() -> None:
+    for figure in _koexistenz_figures():
+        text = _text(figure, "kurerklaerung").strip()
+        assert text
+        assert len(text.split()) <= 60
+        assert re.search(r"\d", text)
+        assert "AP1000" in text
+        assert "bestehenden" in text
+
+
+def test_methodik_documents_axpo_recipe_and_caveat() -> None:
+    methodik = " ".join(" ".join(_parse().section_text["methodik"]).split())
+    for keyword in (
+        "Stufe-2-Rezept",
+        "Form aus",
+        "Niveau aus",
+        "Axpo",
+        "Fundstelle",
+        "Validator",
+        "digitisiert",
+        "ETH/PSI",
+        "verschiedener Studien mit unterschiedlichen Annahmen",
+    ):
+        assert keyword in methodik
