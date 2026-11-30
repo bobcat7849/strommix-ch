@@ -138,7 +138,7 @@ def load_energy_charts(path: Path | str, day: date) -> dict[str, list[float]]:
     for series, hours in values.items():
         if any(value is None for value in hours):
             raise ValueError(f"{Path(path).name}: Reihe {series} hat keine 24 Stundenwerte.")
-        result[series] = [float(value) for value in hours]
+        result[series] = [float(value) for value in hours if value is not None]
     return result
 
 
