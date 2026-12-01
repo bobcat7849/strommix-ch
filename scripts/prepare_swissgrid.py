@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -31,7 +32,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from generators.data_format import CATEGORIES, validate  # noqa: E402
-from generators.prepare_common import PrepareError  # noqa: E402
+from generators.prepare_common import PrepareError, number  # noqa: E402
 
 ABRUF_DATUM = "2026-11-30"
 
@@ -121,13 +122,20 @@ def load_swissgrid(path: Path | str, day: date) -> dict[str, list[float]]:
             for line, row in enumerate(reader, start=2):
                 try:
                     end = datetime.strptime(row["Zeitstempel"] or "", "%d.%m.%Y %H:%M")
-                    verbrauch = float(row["Verbrauch_kWh"] or "")
-                    import_kwh = float(row["Import_kWh"] or "")
-                    export_kwh = float(row["Export_kWh"] or "")
                 except ValueError as exc:
-                    raise PrepareError(
-                        f"{name}: Zeile {line}: Zeitstempel oder Wert ungueltig."
-                    ) from exc
+                    raise PrepareError(f"{name}: Zeile {line}: Zeitstempel ungueltig.") from exc
+                try:
+                    verbrauch = number(
+                        row["Verbrauch_kWh"], field="Verbrauch_kWh", line=line, allow_negative=True
+                    )
+                    import_kwh = number(
+                        row["Import_kWh"], field="Import_kWh", line=line, allow_negative=True
+                    )
+                    export_kwh = number(
+                        row["Export_kWh"], field="Export_kWh", line=line, allow_negative=True
+                    )
+                except PrepareError as exc:
+                    raise PrepareError(f"{name}: {exc}") from exc
                 start = end - timedelta(minutes=15)
                 if start.date() != day:
                     continue
@@ -161,23 +169,39 @@ def load_energy_charts(path: Path | str, day: date) -> dict[str, list[float]]:
         raise PrepareError(f"{name}: {exc}") from exc
 
     values: dict[str, list[float | None]] = {series: [None] * 24 for series in EC_SERIES}
-    for entry, row in enumerate(payload["data"], start=1):
+    data = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, list):
+        raise PrepareError(f"{name}: Daten-Objekt fehlt oder ist keine Liste.")
+    for entry, row in enumerate(data, start=1):
+        if not isinstance(row, dict):
+            raise PrepareError(f"{name}: Eintrag {entry}: Daten/Werte-Objekt fehlt.")
+        raw_timestamp = row.get("timestamp")
+        if not isinstance(raw_timestamp, str) or not raw_timestamp:
+            raise PrepareError(f"{name}: Eintrag {entry}: Zeitstempel fehlt.")
         try:
-            timestamp = datetime.fromisoformat(row["timestamp"])
-        except (TypeError, ValueError) as exc:
+            timestamp = datetime.fromisoformat(raw_timestamp)
+        except ValueError as exc:
             raise PrepareError(f"{name}: Eintrag {entry}: Zeitstempel ungueltig.") from exc
         if timestamp.date() != day:
             continue
+        row_values = row.get("values")
+        if not isinstance(row_values, dict):
+            raise PrepareError(f"{name}: Eintrag {entry}: Daten/Werte-Objekt fehlt.")
         for series in EC_SERIES:
-            raw = row["values"].get(series)
+            raw = row_values.get(series)
             if raw is None:
                 raise PrepareError(f"{name}: Eintrag {entry}, Reihe {series}: Wert fehlt.")
             try:
-                values[series][timestamp.hour] = float(raw)
+                value = float(raw)
             except (TypeError, ValueError) as exc:
                 raise PrepareError(
                     f"{name}: Eintrag {entry}, Reihe {series}: keine Zahl: {raw!r}"
                 ) from exc
+            if not math.isfinite(value):
+                raise PrepareError(
+                    f"{name}: Eintrag {entry}, Reihe {series}: Wert ist nicht endlich."
+                )
+            values[series][timestamp.hour] = value
 
     result: dict[str, list[float]] = {}
     for series, hours in values.items():

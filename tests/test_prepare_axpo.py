@@ -184,11 +184,15 @@ def test_nuclear_is_one_category_with_existing_and_new_blocks() -> None:
 
 
 def test_published_bar_total_is_checked_without_the_lzb_addition() -> None:
-    # 3.2 TWh ist die Summe inklusive LZB; die gedruckte Saeule (3.0 TWh) gilt
-    # nur ohne den LZB-Zusatz. Der Validator muss die Abweichung erkennen.
-    entries = _entries(total_winter_twh=3.5)
-    with pytest.raises(PrepareError, match="ohne LZB"):
-        build_dataset(_zero_payload(days=10), entries, "winter")
+    # Mit LZB 0.5 TWh ist die inklusive Summe 3.5 TWh; die gedruckte Saeule
+    # (3.0 TWh) gilt nur ohne den LZB-Zusatz. Genau diese Aussage prueft der Test.
+    zero = _zero_payload(days=10)
+    exclusive = _entries(kern_bestand_lzb_winter_twh=0.5, total_winter_twh=3.0)
+    build_dataset(zero, exclusive, "winter")  # neue Pruefung besteht
+
+    inclusive = _entries(kern_bestand_lzb_winter_twh=0.5, total_winter_twh=3.5)
+    with pytest.raises(PrepareError, match="Winterbilanz ohne LZB"):
+        build_dataset(zero, inclusive, "winter")
 
 
 def test_row_without_citation_is_rejected(tmp_path: Path) -> None:

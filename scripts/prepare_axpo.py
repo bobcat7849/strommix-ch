@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
 from generators.data_format import CATEGORIES, validate  # noqa: E402
 from generators.prepare_common import (  # noqa: E402
     ROUND_DIGITS,
-    SEASON_WINDOWS,
+    SCENARIO_2050_WINDOWS,
     SEASONS,
     PrepareError,
     hours,
@@ -296,7 +296,7 @@ def build_dataset(
             "abrufdatum": RETRIEVED,
             "szenario": SCENARIO,
             "saison": label,
-            "saisonfenster": SEASON_WINDOWS[season],
+            "saisonfenster": SCENARIO_2050_WINDOWS[season],
             "tage": days,
             "quell_dateien": [
                 "data/raw/axpo_koexistenz_2050.csv",

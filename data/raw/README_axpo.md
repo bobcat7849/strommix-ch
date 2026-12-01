@@ -42,7 +42,8 @@ Werke. Auf Nutzerentscheidung vom 2026-12-01 ergänzen wir die
 Laufzeitverlängerung der bestehenden Werke: Synthese Folie 42, Abbildung
 «Erneuerbare + Gas mit Langzeitbetrieb», weist für 2050 9 TWh Kernenergie
 Bestand im Winterhalbjahr aus; der Text nennt 80 Jahre Laufzeit für Gösgen und
-Leibstadt und die Stilllegung von Beznau ab 2033. Damit ergibt sich Kernkraft
+Leibstadt und die Stilllegung von Beznau ab 2033; Beznau liefert 3 TWh im
+Winter und muss kompensiert werden. Damit ergibt sich Kernkraft
 2050 = 9 TWh Bestand + 9 TWh neu = 18 TWh im Winter. Die Fachanalyse modelliert
 2.2 GW neue Kernkraft, das sind die zwei AP1000-Blöcke (2 × 1.1 GW). Die
 Ergänzung weicht bewusst vom publizierten Koexistenz-Balken ab; die

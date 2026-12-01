@@ -8,6 +8,7 @@ Prepare-Skripte nehmen nur Dateien, die diese Pruefung passieren (C-005, NFR-006
 from __future__ import annotations
 
 import json
+import math
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,7 @@ class DataError(ValueError):
 
 
 def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def validate(payload: Any) -> list[str]:

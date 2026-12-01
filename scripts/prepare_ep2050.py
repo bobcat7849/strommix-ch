@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 from generators.data_format import CATEGORIES  # noqa: E402
 from generators.prepare_common import (  # noqa: E402
     ROUND_DIGITS,
-    SEASON_WINDOWS,
+    SCENARIO_2050_WINDOWS,
     SEASONS,
     PrepareError,
     hours,
@@ -200,12 +200,13 @@ def build_dataset(hours: list[Hour], season: str) -> dict[str, Any]:
             "abrufdatum": RETRIEVED,
             "szenario": SCENARIO,
             "saison": label,
-            "saisonfenster": SEASON_WINDOWS[season],
+            "saisonfenster": SCENARIO_2050_WINDOWS[season],
             "tage": result["tage"],
             "quell_datei": "data/raw/ep2050_zero_basis_2050.csv",
             "herleitung": (
                 f"Szenariotag: Stundenwert-Mittel je Kategorie und Stunde über alle "
-                f"{result['tage']} Kalendertage des Saisonfensters ({SEASON_WINDOWS[season]}); "
+                f"{result['tage']} Kalendertage des Saisonfensters "
+                f"({SCENARIO_2050_WINDOWS[season]}); "
                 "Nettoimport = Summe Verbrauch − Summe der acht Erzeugungsspalten je Stunde "
                 "(positiv = Importüberschuss); Werte auf 1 MW gerundet."
             ),

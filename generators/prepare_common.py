@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 SEASONS = ("sommer", "winter")
-SEASON_WINDOWS = {
+SCENARIO_2050_WINDOWS = {
     "sommer": "1. April bis 30. September 2050",
     "winter": "1. Januar bis 31. März und 1. Oktober bis 31. Dezember 2050",
 }
