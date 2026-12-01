@@ -11,6 +11,7 @@ import pytest
 
 from generators import svg_charts
 from generators.data_format import load, validate_file
+from generators.prepare_common import BESTAND_HINWEIS
 from generators.svg_charts import CATEGORIES, DataError, generate_svg, stack_bands
 
 NS = "{http://www.w3.org/2000/svg}"
@@ -53,7 +54,7 @@ def _payload(pv_peak: float = 1.4) -> dict[str, Any]:
             "quell_url": "https://example.org/daten",
             "abrufdatum": "2026-11-30",
             "herleitung": "Testherleitung",
-            "hinweise": [],
+            "hinweise": [BESTAND_HINWEIS],
             "kategorien": list(CATEGORIES),
             "einheit": "GW",
         },

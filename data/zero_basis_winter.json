@@ -2,13 +2,17 @@
   "meta": {
     "quelle": "BFE Energieperspektiven 2050+, Szenario ZERO Basis, Strategievariante «ausgeglichene Jahresbilanz 2050», KKW-Laufzeit 50 Jahre, Stündliche Werte Stromerzeugung und -verbrauch (Oktober 2022)",
     "quell_url": "https://pubdb.bfe.admin.ch/de/publication/download/11142",
+    "quell_urls": [
+      "https://pubdb.bfe.admin.ch/de/publication/download/11142",
+      "https://pubdb.bfe.admin.ch/de/publication/download/10323"
+    ],
     "abrufdatum": "2026-11-30",
     "szenario": "ZERO Basis, ausgeglichene Jahresbilanz 2050, KKW-Laufzeit 50 Jahre",
     "saison": "Winter",
     "saisonfenster": "1. Januar bis 31. März und 1. Oktober bis 31. Dezember 2050",
     "tage": 182,
     "quell_datei": "data/raw/ep2050_zero_basis_2050.csv",
-    "herleitung": "Szenariotag: Stundenwert-Mittel je Kategorie und Stunde über alle 182 Kalendertage des Saisonfensters (1. Januar bis 31. März und 1. Oktober bis 31. Dezember 2050); Nettoimport = Summe Verbrauch − Summe der acht Erzeugungsspalten je Stunde (positiv = Importüberschuss); Werte auf 1 MW gerundet.",
+    "herleitung": "Szenariotag: Stundenwert-Mittel je Kategorie und Stunde über alle 182 Kalendertage des Saisonfensters (1. Januar bis 31. März und 1. Oktober bis 31. Dezember 2050); Nettoimport = Summe Verbrauch − Summe der acht Erzeugungsspalten je Stunde (positiv = Importüberschuss); Werte auf 1 MW gerundet. Bestand/Neubau nach A-07: Bestand = Anlagenpark 2024 (data/raw/anlagenpark_2024.csv), Neubau = Szenariokapazität 2050 aus Tabelle 11 des EP2050+-Kurzberichts minus Anlagenpark; ist der Anlagenpark grösser, bleibt die ganze Kategoriefläche Bestand.",
     "kategorien_mapping": {
       "Kernkraft": "Kernkraftwerke",
       "Thermisch": "Biomasse + Sonstige (fossile Kraftwerke, Geothermie)",
@@ -22,7 +26,8 @@
     "hinweise": [
       "Szenario ZERO Basis, Strategievariante «ausgeglichene Jahresbilanz 2050», KKW-Laufzeit 50 Jahre; die Spalte Kernkraftwerke ist 2050 durchgehend null.",
       "Die BFE-Spalte Photovoltaik umfasst Anlagen mit und ohne Batterie (Anmerkung 2 der Quelle); die Stundenwerte sind deshalb auch nachts teilweise von null verschieden.",
-      "Der berechnete Nettoimport weicht vom publizierten Importsaldo (Importe − Exporte) um höchstens 0,05 GW je Stunde ab."
+      "Der berechnete Nettoimport weicht vom publizierten Importsaldo (Importe − Exporte) um höchstens 0,05 GW je Stunde ab.",
+      "Bestand/Neubau: Anlagenpark 2024 gegen die Szenariokapazitäten der Tabelle 11 (Wasserkraft-Summe im Verhältnis des Anlagenparks auf Lauf- und Speicherwasserkraft verteilt); Neubau nur bei Photovoltaik, Windkraft, Wasserkraft und Thermisch, Kernkraft 2050 ohne Anlagen (A-07)."
     ],
     "kategorien": [
       "Kernkraft",
@@ -269,5 +274,501 @@
       2.343,
       2.9
     ]
+  },
+  "bestand_neubau": {
+    "Kernkraft": {
+      "bestand_gw": 0.0,
+      "neubau_gw": 0.0,
+      "reihen": {
+        "bestand": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "neubau": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "herleitung": "Anlagenpark 2024 2.970 GW, Szenariokapazität 2050 0 GW (Tabelle 11): 2050 steht keine Anlage dieser Kategorie mehr, die Kategoriefläche ist null (A-07).",
+      "fundstellen": [
+        {
+          "dokument": "BFE Energieperspektiven 2050+, Kurzbericht (26. November 2020, aktualisiert 30. März 2021)",
+          "abschnitt": "Tabelle 11 «Installierte Leistung nach Technologien», Spalte 2050 (Seite 55)",
+          "fundstelle": "Zeile «Kernkraftwerke»",
+          "zitat": "Kernkraftwerke: 2019 3.0 GW, 2030 1.2 GW, 2050 0.0 GW."
+        },
+        {
+          "dokument": "IEA PVPS, National Survey Report Switzerland 2024 (https://iea-pvps.org/wp-content/uploads/2025/09/NSR-Switzerland-2024.pdf)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Tabelle «Installed capacity», Stand 31.12.2024",
+          "zitat": "Kernkraft 2.97 GW installiert Ende 2024."
+        }
+      ],
+      "hinweis": "Keine Anlagen 2050: Szenariokapazität 0, die Kategoriefläche ist null (A-07)."
+    },
+    "Thermisch": {
+      "bestand_gw": 1.21,
+      "neubau_gw": 0.09,
+      "reihen": {
+        "bestand": [
+          0.612,
+          0.612,
+          0.613,
+          0.614,
+          0.615,
+          0.619,
+          0.621,
+          0.623,
+          0.62,
+          0.614,
+          0.613,
+          0.612,
+          0.61,
+          0.609,
+          0.608,
+          0.609,
+          0.607,
+          0.609,
+          0.612,
+          0.615,
+          0.618,
+          0.616,
+          0.614,
+          0.613
+        ],
+        "neubau": [
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.045,
+          0.045,
+          0.045,
+          0.045,
+          0.045,
+          0.045,
+          0.045,
+          0.045,
+          0.046,
+          0.046,
+          0.046,
+          0.046,
+          0.046
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 1.210 GW; Neubau = Szenariokapazität 2050 1.300 GW − Anlagenpark = 0.090 GW; Bestand-Anteil 0.931 als konstanter Kapazitätsanteil je Stunde (A-07). Fossile KW plus gekoppelte Erzeugung aus Tabelle 11 ergeben Thermisch.",
+      "fundstellen": [
+        {
+          "dokument": "BFE Energieperspektiven 2050+, Kurzbericht (26. November 2020, aktualisiert 30. März 2021)",
+          "abschnitt": "Tabelle 11 «Installierte Leistung nach Technologien», Spalte 2050 (Seite 55)",
+          "fundstelle": "Zeile «Fossile KW»",
+          "zitat": "Fossile KW: 2019 0.5 GW, 2050 0.3 GW."
+        },
+        {
+          "dokument": "BFE Energieperspektiven 2050+, Kurzbericht (26. November 2020, aktualisiert 30. März 2021)",
+          "abschnitt": "Tabelle 11 «Installierte Leistung nach Technologien», Spalte 2050 (Seite 55)",
+          "fundstelle": "Zeile «Gekoppelte Erzeugung»",
+          "zitat": "Gekoppelte Erzeugung: 2019 0.3 GW, 2050 1.0 GW."
+        },
+        {
+          "dokument": "IEA PVPS, National Survey Report Switzerland 2024 (https://iea-pvps.org/wp-content/uploads/2025/09/NSR-Switzerland-2024.pdf)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Tabelle «Installed capacity», Stand 31.12.2024",
+          "zitat": "Thermische Erzeugung 1.21 GW installiert Ende 2024."
+        }
+      ]
+    },
+    "Laufwasserkraft": {
+      "bestand_gw": 4.277,
+      "neubau_gw": 0.883,
+      "reihen": {
+        "bestand": [
+          1.445,
+          1.445,
+          1.445,
+          1.446,
+          1.446,
+          1.446,
+          1.446,
+          1.446,
+          1.446,
+          1.446,
+          1.445,
+          1.445,
+          1.445,
+          1.445,
+          1.445,
+          1.444,
+          1.444,
+          1.444,
+          1.443,
+          1.443,
+          1.443,
+          1.442,
+          1.442,
+          1.441
+        ],
+        "neubau": [
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298,
+          0.298
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 4.277 GW; Neubau = Szenariokapazität 2050 5.160 GW − Anlagenpark = 0.883 GW; Bestand-Anteil 0.829 als konstanter Kapazitätsanteil je Stunde (A-07). Wasserkraft-Summe 2050 im Verhältnis des Anlagenparks 2024 (4.277 GW Lauf, 12.299 GW Speicher) auf Lauf- und Speicherwasserkraft verteilt.",
+      "fundstellen": [
+        {
+          "dokument": "BFE Energieperspektiven 2050+, Kurzbericht (26. November 2020, aktualisiert 30. März 2021)",
+          "abschnitt": "Tabelle 11 «Installierte Leistung nach Technologien», Spalte 2050 (Seite 55)",
+          "fundstelle": "Zeile «Wasserkraftwerke»",
+          "zitat": "Wasserkraftwerke: 2019 15.5 GW, 2025 16.7 GW, 2050 20.0 GW."
+        },
+        {
+          "dokument": "BFE, Stand der Wasserkraftnutzung in der Schweiz am 31. Dezember 2024 (https://pubdb.bfe.admin.ch/de/publication/download/11720)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Text zur max. möglichen Leistung ab Generator, Tabelle 12",
+          "zitat": "16'576 MW total; Laufkraftwerke 25.8 % der max. möglichen Leistung: 0.258 × 16'576 MW = 4'277 MW."
+        }
+      ]
+    },
+    "Speicherwasserkraft": {
+      "bestand_gw": 12.299,
+      "neubau_gw": 2.541,
+      "reihen": {
+        "bestand": [
+          2.016,
+          1.952,
+          1.945,
+          1.979,
+          2.173,
+          2.481,
+          3.103,
+          3.584,
+          3.506,
+          2.757,
+          1.946,
+          1.613,
+          1.553,
+          1.535,
+          1.532,
+          1.543,
+          1.726,
+          2.203,
+          2.818,
+          2.922,
+          2.672,
+          2.475,
+          2.268,
+          2.104
+        ],
+        "neubau": [
+          0.416,
+          0.403,
+          0.402,
+          0.409,
+          0.449,
+          0.513,
+          0.641,
+          0.741,
+          0.724,
+          0.569,
+          0.402,
+          0.333,
+          0.321,
+          0.317,
+          0.317,
+          0.319,
+          0.356,
+          0.455,
+          0.582,
+          0.604,
+          0.552,
+          0.511,
+          0.468,
+          0.435
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 12.299 GW; Neubau = Szenariokapazität 2050 14.840 GW − Anlagenpark = 2.541 GW; Bestand-Anteil 0.829 als konstanter Kapazitätsanteil je Stunde (A-07). Wasserkraft-Summe 2050 im Verhältnis des Anlagenparks 2024 (4.277 GW Lauf, 12.299 GW Speicher) auf Lauf- und Speicherwasserkraft verteilt.",
+      "fundstellen": [
+        {
+          "dokument": "BFE Energieperspektiven 2050+, Kurzbericht (26. November 2020, aktualisiert 30. März 2021)",
+          "abschnitt": "Tabelle 11 «Installierte Leistung nach Technologien», Spalte 2050 (Seite 55)",
+          "fundstelle": "Zeile «Wasserkraftwerke»",
+          "zitat": "Wasserkraftwerke: 2019 15.5 GW, 2025 16.7 GW, 2050 20.0 GW."
+        },
+        {
+          "dokument": "BFE, Stand der Wasserkraftnutzung in der Schweiz am 31. Dezember 2024 (https://pubdb.bfe.admin.ch/de/publication/download/11720)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Text zur max. möglichen Leistung ab Generator, Tabelle 12",
+          "zitat": "16'576 MW total; Speicherkraftwerke 49.8 %, Pumpspeicher 21.2 %, reine Umwälzwerke 3.2 % = 74.2 %: 0.742 × 16'576 MW = 12'299 MW."
+        }
+      ]
+    },
+    "Windkraft": {
+      "bestand_gw": 0.1,
+      "neubau_gw": 2.1,
+      "reihen": {
+        "bestand": [
+          0.029,
+          0.029,
+          0.029,
+          0.028,
+          0.028,
+          0.028,
+          0.028,
+          0.028,
+          0.027,
+          0.025,
+          0.025,
+          0.026,
+          0.027,
+          0.028,
+          0.028,
+          0.028,
+          0.027,
+          0.027,
+          0.027,
+          0.028,
+          0.028,
+          0.028,
+          0.028,
+          0.029
+        ],
+        "neubau": [
+          0.605,
+          0.606,
+          0.6,
+          0.597,
+          0.584,
+          0.58,
+          0.582,
+          0.583,
+          0.56,
+          0.531,
+          0.522,
+          0.545,
+          0.574,
+          0.592,
+          0.593,
+          0.581,
+          0.567,
+          0.562,
+          0.571,
+          0.582,
+          0.584,
+          0.583,
+          0.591,
+          0.6
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 0.100 GW; Neubau = Szenariokapazität 2050 2.200 GW − Anlagenpark = 2.100 GW; Bestand-Anteil 0.045 als konstanter Kapazitätsanteil je Stunde (A-07). Tabelle 11: Windenergie 2050.",
+      "fundstellen": [
+        {
+          "dokument": "BFE Energieperspektiven 2050+, Kurzbericht (26. November 2020, aktualisiert 30. März 2021)",
+          "abschnitt": "Tabelle 11 «Installierte Leistung nach Technologien», Spalte 2050 (Seite 55)",
+          "fundstelle": "Zeile «Windenergie»",
+          "zitat": "Windenergie: 2019 0.1 GW, 2050 2.2 GW."
+        },
+        {
+          "dokument": "IEA PVPS, National Survey Report Switzerland 2024 (https://iea-pvps.org/wp-content/uploads/2025/09/NSR-Switzerland-2024.pdf)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Tabelle «Installed capacity», Stand 31.12.2024",
+          "zitat": "Windkraft 0.1 GW installiert Ende 2024."
+        }
+      ]
+    },
+    "Photovoltaik": {
+      "bestand_gw": 8.2,
+      "neubau_gw": 29.3,
+      "reihen": {
+        "bestand": [
+          0.093,
+          0.08,
+          0.065,
+          0.063,
+          0.058,
+          0.035,
+          0.022,
+          0.019,
+          0.132,
+          0.436,
+          0.87,
+          1.195,
+          1.36,
+          1.397,
+          1.379,
+          1.314,
+          1.08,
+          0.784,
+          0.605,
+          0.476,
+          0.377,
+          0.284,
+          0.204,
+          0.132
+        ],
+        "neubau": [
+          0.332,
+          0.287,
+          0.233,
+          0.227,
+          0.209,
+          0.124,
+          0.077,
+          0.066,
+          0.47,
+          1.556,
+          3.11,
+          4.27,
+          4.858,
+          4.993,
+          4.927,
+          4.694,
+          3.857,
+          2.801,
+          2.163,
+          1.703,
+          1.349,
+          1.013,
+          0.728,
+          0.472
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 8.200 GW; Neubau = Szenariokapazität 2050 37.500 GW − Anlagenpark = 29.300 GW; Bestand-Anteil 0.219 als konstanter Kapazitätsanteil je Stunde (A-07). Tabelle 11: Photovoltaik 2050.",
+      "fundstellen": [
+        {
+          "dokument": "BFE Energieperspektiven 2050+, Kurzbericht (26. November 2020, aktualisiert 30. März 2021)",
+          "abschnitt": "Tabelle 11 «Installierte Leistung nach Technologien», Spalte 2050 (Seite 55)",
+          "fundstelle": "Zeile «Photovoltaik»",
+          "zitat": "Photovoltaik: 2019 2.5 GW, 2050 37.5 GW."
+        },
+        {
+          "dokument": "BFE, Statistik Sonnenenergie 2024 (https://www.swissolar.ch/de/news/detail/wachstum-bestaetigt-solarstrom-fuer-2-millionen-haushalte-74307)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Photovoltaik Ende 2024",
+          "zitat": "8.2 GW installiert; Neubau 2024 1'798 MW, Produktion 5'961 GWh."
+        }
+      ]
+    }
+  },
+  "investitionskosten": {
+    "Thermisch": {
+      "chf_pro_kw": {
+        "wert": 755.0
+      },
+      "anlage": "Gasturbine (Erdgas)",
+      "quelle": "BFE, Energieperspektiven 2050+, Technischer Bericht (https://pubdb.bfe.admin.ch/de/publication/download/10783)",
+      "fundstelle": "Anhang «Investitionskosten»: Gasturbine (Erdgas) 838 (2020) → 755 CHF/kW (2050).",
+      "preisstand": "2020"
+    },
+    "Laufwasserkraft": {
+      "chf_pro_kw": {
+        "wert": 5694.0
+      },
+      "anlage": "Laufwasserkraftwerk",
+      "quelle": "BFE, Energieperspektiven 2050+, Technischer Bericht (https://pubdb.bfe.admin.ch/de/publication/download/10783)",
+      "fundstelle": "Anhang «Investitionskosten»: Laufwasserkraftwerke 5'694 CHF/kW.",
+      "preisstand": "2020"
+    },
+    "Speicherwasserkraft": {
+      "chf_pro_kw": {
+        "von": 1616.0,
+        "bis": 6338.0
+      },
+      "anlage": "Speicherkraftwerk 6'338 / Pumpspeicherkraftwerk 1'616",
+      "quelle": "BFE, Energieperspektiven 2050+, Technischer Bericht (https://pubdb.bfe.admin.ch/de/publication/download/10783)",
+      "fundstelle": "Anhang «Investitionskosten»: Speicherkraftwerke 6'338 CHF/kW; Pumpspeicherkraftwerke 1'616 CHF/kW.",
+      "preisstand": "2020",
+      "annahme": "Anlagentyp-Mix (Speicher- oder Pumpspeicherwerk) als Annahme; realer Anker Nant de Drance rund 2'400 CHF/kW"
+    },
+    "Windkraft": {
+      "chf_pro_kw": {
+        "wert": 2533.0
+      },
+      "anlage": "Wind onshore",
+      "quelle": "BFE, Energieperspektiven 2050+, Technischer Bericht (https://pubdb.bfe.admin.ch/de/publication/download/10783)",
+      "fundstelle": "Anhang «Investitionskosten»: Windkraft 3'019 (2020) → 2'533 CHF/kW (2050).",
+      "preisstand": "2020"
+    },
+    "Photovoltaik": {
+      "chf_pro_kw": {
+        "wert": 1525.0
+      },
+      "anlage": "Photovoltaik",
+      "quelle": "BFE, Energieperspektiven 2050+, Technischer Bericht (https://pubdb.bfe.admin.ch/de/publication/download/10783)",
+      "fundstelle": "Anhang «Investitionskosten»: Photovoltaik 2'331 (2020) → 1'525 CHF/kW (2050).",
+      "preisstand": "2020"
+    }
   }
 }

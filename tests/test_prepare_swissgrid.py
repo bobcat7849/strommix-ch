@@ -17,6 +17,7 @@ import pytest
 
 from generators import svg_charts
 from generators.data_format import CATEGORIES, load, validate_file
+from generators.prepare_common import BESTAND_HINWEIS
 from scripts import make_charts, validate_data
 from scripts.prepare_swissgrid import (
     EC_SERIES,
@@ -115,7 +116,7 @@ def _prepare(
         quell_url="https://example.org/daten",
         abrufdatum="2026-11-30",
         herleitung="Testherleitung",
-        hinweise=[PV_HINWEIS, NETTOIMPORT_HINWEIS, PUMP_HINWEIS],
+        hinweise=[PV_HINWEIS, NETTOIMPORT_HINWEIS, PUMP_HINWEIS, BESTAND_HINWEIS],
     )
 
 
@@ -209,3 +210,10 @@ def test_heute_season_axis_is_consistent(tmp_path: Path) -> None:
             axes.add(regenerated.get("data-y-max"))
 
         assert axes == {expected}
+
+
+def test_heute_payload_carries_the_bestand_hinweis(tmp_path: Path) -> None:
+    payload = _prepare(*_write_inputs(tmp_path))
+    assert BESTAND_HINWEIS in payload["meta"]["hinweise"]
+    assert "Bestand (Anlagenpark 2024)" in BESTAND_HINWEIS
+    assert "2050" in BESTAND_HINWEIS

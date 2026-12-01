@@ -70,6 +70,9 @@ WWB-Arbeitsmappe ist das Szenario «Weiter wie bisher», nicht ZERO Basis.
 - **Hinweis Photovoltaik:** Die BFE-Spalte umfasst Anlagen mit und ohne Batterie
   (Anmerkung 2); die Stundenwerte sind deshalb auch nachts teilweise von null
   verschieden.
+- **Bestand/Neubau und Investitionskosten:** Szenariokapazitäten (Tabelle 11,
+  Spalte 2050), Anlagenpark 2024 und Kostensätze in
+  `data/raw/README_bestand_neubau.md`.
 
 ## Reproduktion
 

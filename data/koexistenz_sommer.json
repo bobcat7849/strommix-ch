@@ -13,9 +13,10 @@
     "tage": 183,
     "quell_dateien": [
       "data/raw/axpo_koexistenz_2050.csv",
+      "data/raw/anlagenpark_2024.csv",
       "data/zero_basis_sommer.json"
     ],
-    "herleitung": "Stufe-2-Rezept: normalisierte Stundenform je Kategorie aus dem ZERO-Basis-Szenariotag Sommer (EP2050+), skaliert auf die Axpo-Halbjahresenergie der Erzeugung von 61.35 TWh (Winter: transkribiert ohne Importe; Sommer: aus den Winterwerten und Winteranteilen abgeleitet); Tagesenergie = Halbjahres-TWh × 1000 / 183 Tage. Kernkraft: 9 TWh neue Blöcke (Synthese Folie 39) plus 9 TWh verlängerte bestehende Werke (Synthese Folie 42, Laufzeit 80 Jahre für Gösgen und Leibstadt, Beznau stillgelegt) = 18 TWh im Winter; abweichend vom publizierten Koexistenz-Balken (0 TWh Bestand) auf Nutzerentscheidung vom 2026-12-01. Eine Kategorie (A-04); ZERO Basis enthält keine Kernkraft-Form, deshalb dokumentierte Grundlast. Netzverbrauch aus ZERO Basis; Nettoimport = Verbrauch − Produktion je Stunde.",
+    "herleitung": "Stufe-2-Rezept: normalisierte Stundenform je Kategorie aus dem ZERO-Basis-Szenariotag Sommer (EP2050+), skaliert auf die Axpo-Halbjahresenergie der Erzeugung von 61.35 TWh (Winter: transkribiert ohne Importe; Sommer: aus den Winterwerten und Winteranteilen abgeleitet); Tagesenergie = Halbjahres-TWh × 1000 / 183 Tage. Kernkraft: 9 TWh neue Blöcke (Synthese Folie 39) plus 9 TWh verlängerte bestehende Werke (Synthese Folie 42, Laufzeit 80 Jahre für Gösgen und Leibstadt, Beznau stillgelegt) = 18 TWh im Winter; abweichend vom publizierten Koexistenz-Balken (0 TWh Bestand) auf Nutzerentscheidung vom 2026-12-01. Eine Kategorie (A-04); ZERO Basis enthält keine Kernkraft-Form, deshalb dokumentierte Grundlast. Netzverbrauch aus ZERO Basis; Nettoimport = Verbrauch − Produktion je Stunde. Bestand/Neubau nach A-07: Bestand = Anlagenpark 2024 (data/raw/anlagenpark_2024.csv), Neubau = publizierter Axpo-Zubau 2025 bis 2050 (Synthese Folie 39); Kernkraft als Dreiband nach A-04.",
     "fundstellen": [
       {
         "schluessel": "importe_winter_twh",
@@ -142,6 +143,34 @@
         "abschnitt": "Szenarienanalyse",
         "fundstelle": "Folie 39 «Stromerzeugung im Winterhalbjahr in TWh»",
         "zitat": "Gesamtsäule «Koexistenz» 2050: «46» TWh."
+      },
+      {
+        "schluessel": "zubau_wind_gw",
+        "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+        "abschnitt": "Szenarienanalyse",
+        "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+        "zitat": "«Zubau der vier Technologien (im Vergleich zu 2025): Wind: +2.5 GW»."
+      },
+      {
+        "schluessel": "zubau_pv_gw",
+        "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+        "abschnitt": "Szenarienanalyse",
+        "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+        "zitat": "«Zubau der vier Technologien (im Vergleich zu 2025): PV: +16.8 GW»."
+      },
+      {
+        "schluessel": "zubau_gas_gw",
+        "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+        "abschnitt": "Szenarienanalyse",
+        "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+        "zitat": "«Zubau der vier Technologien (im Vergleich zu 2025): Gas: +0.4 GW»."
+      },
+      {
+        "schluessel": "zubau_kern_gw",
+        "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+        "abschnitt": "Szenarienanalyse",
+        "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+        "zitat": "«Neubau Kernkraftwerke … Bau von 2 AP1000 (je ~1'100 MWe) bis 2050»; Zubau der vier Technologien (im Vergleich zu 2025): Kern: +2.2 GW."
       }
     ],
     "kategorien_mapping": {
@@ -158,7 +187,9 @@
       "Kernkraft: der publizierte Koexistenz-Balken 2050 enthält 9 TWh neue Kernenergie (zwei AP1000-Blöcke) und 0 TWh bestehende Werke. Auf Nutzerentscheidung vom 2026-12-01 ergänzen wir 9 TWh Laufzeitverlängerung der bestehenden Werke (Synthese Folie 42: Gösgen und Leibstadt, 80 Jahre; Beznau 2033 stillgelegt).",
       "Die Sommerwerte sind aus den publizierten Winterwerten und den Winteranteilen der Synthese abgeleitet; sie sind gerundete Rechnungen, keine zusätzlichen Stundenwerte.",
       "Szenarien aus verschiedenen Studien mit unterschiedlichen Annahmen, insbesondere beim Strombedarf (A-03); keine Vorhersage.",
-      "Der Netzverbrauch stammt aus ZERO Basis; deshalb weicht der berechnete Nettoimport von Axpos publiziertem Winterwert ab (A-03). Der LZB-Zusatz senkt den Nettoimport um 9 TWh gegenüber dem publizierten Koexistenz-Balken."
+      "Der Netzverbrauch stammt aus ZERO Basis; deshalb weicht der berechnete Nettoimport von Axpos publiziertem Winterwert ab (A-03). Der LZB-Zusatz senkt den Nettoimport um 9 TWh gegenüber dem publizierten Koexistenz-Balken.",
+      "Bestand/Neubau: Anlagenpark 2024 gegen den publizierten Axpo-Zubau 2025 bis 2050 (Synthese Folie 39: Wind +2.5 GW, PV +16.8 GW, Gas +0.4 GW, Kern +2.2 GW); Wasserkraft ohne publizierten Zubau, deshalb alles Bestand (A-07).",
+      "Kernkraft-Teilbänder: Bestand = Laufzeitverlängerung, Ersatzbau 0.69 GW (Beznau-Kompensation) und Neubau 1.37 GW (restliche AP1000-Leistung) konstant über 24 Stunden (A-04, A-07)."
     ],
     "kategorien": [
       "Kernkraft",
@@ -405,5 +436,514 @@
       -5.86,
       -5.361
     ]
+  },
+  "bestand_neubau": {
+    "Kernkraft": {
+      "bestand_gw": 1.293,
+      "neubau_gw": 1.37,
+      "ersatzbau_gw": 0.69,
+      "reihen": {
+        "bestand": [
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293,
+          1.293
+        ],
+        "ersatzbau": [
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69,
+          0.69
+        ],
+        "neubau": [
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37,
+          1.37
+        ]
+      },
+      "herleitung": "Kernkraft-Dreiband (A-04, A-07): Ersatzbau 0.69 GW (Beznau-Kompensation, 3 TWh Winter) und Neubau 1.37 GW (restliche AP1000-Leistung, 6 TWh Winter) konstant über 24 Stunden; Bestand = Szenariotag-Leistung 3.353 GW − 2.06 GW = 1.293 GW (Laufzeitverlängerung Gösgen und Leibstadt, rund 9 TWh Winter).",
+      "fundstellen": [
+        {
+          "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+          "abschnitt": "Szenarienanalyse",
+          "fundstelle": "Folie 42 «Deep Dive: Langzeitbetrieb bestehender Kernkraftwerke»",
+          "zitat": "Abbildung «Erneuerbare + Gas mit Langzeitbetrieb», 2050, Segment Kernenergie Bestand: «9» TWh im Winterhalbjahr. Text: «Mit einem LZB von 80 Jahren der Kernkraftwerke Gösgen und Leibstadt wäre nur die Kompensation der Beznau-Produktion (3 TWh im Winter; Stilllegung ab 2033 bereits beschlossen) … notwendig.» Der publizierte Koexistenz-Balken 2050 (Folie 39) weist 0 TWh Bestand aus; dieser Wert ergänzt die Laufzeitverlängerung auf Nutzerentscheidung vom 2026-12-01."
+        },
+        {
+          "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+          "abschnitt": "Szenarienanalyse",
+          "fundstelle": "Folie 39 «Stromerzeugung im Winterhalbjahr in TWh»",
+          "zitat": "Balken «Koexistenz» 2050, Segment Neue Kernenergie: «9»; zwei AP1000-Blöcke zu je rund 1 100 MWe."
+        },
+        {
+          "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+          "abschnitt": "Szenarienanalyse",
+          "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+          "zitat": "«Neubau Kernkraftwerke … Bau von 2 AP1000 (je ~1'100 MWe) bis 2050»; Zubau der vier Technologien (im Vergleich zu 2025): Kern: +2.2 GW."
+        }
+      ]
+    },
+    "Thermisch": {
+      "bestand_gw": 1.21,
+      "neubau_gw": 0.4,
+      "reihen": {
+        "bestand": [
+          0.709,
+          0.712,
+          0.714,
+          0.715,
+          0.726,
+          0.745,
+          0.764,
+          0.745,
+          0.71,
+          0.677,
+          0.643,
+          0.629,
+          0.625,
+          0.619,
+          0.613,
+          0.608,
+          0.613,
+          0.625,
+          0.649,
+          0.691,
+          0.735,
+          0.734,
+          0.715,
+          0.712
+        ],
+        "neubau": [
+          0.234,
+          0.235,
+          0.236,
+          0.237,
+          0.24,
+          0.246,
+          0.252,
+          0.246,
+          0.235,
+          0.224,
+          0.213,
+          0.208,
+          0.207,
+          0.204,
+          0.203,
+          0.201,
+          0.203,
+          0.207,
+          0.214,
+          0.229,
+          0.243,
+          0.243,
+          0.237,
+          0.236
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 1.210 GW; Neubau = publizierter Axpo-Zubau 2025 bis 2050 0.400 GW (Synthese Folie 39); Bestand-Anteil 0.752 als konstanter Kapazitätsanteil je Stunde (A-07).",
+      "fundstellen": [
+        {
+          "dokument": "IEA PVPS, National Survey Report Switzerland 2024 (https://iea-pvps.org/wp-content/uploads/2025/09/NSR-Switzerland-2024.pdf)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Tabelle «Installed capacity», Stand 31.12.2024",
+          "zitat": "Thermische Erzeugung 1.21 GW installiert Ende 2024."
+        },
+        {
+          "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+          "abschnitt": "Szenarienanalyse",
+          "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+          "zitat": "«Zubau der vier Technologien (im Vergleich zu 2025): Gas: +0.4 GW»."
+        }
+      ]
+    },
+    "Laufwasserkraft": {
+      "bestand_gw": 4.277,
+      "neubau_gw": 0.0,
+      "reihen": {
+        "bestand": [
+          2.671,
+          2.672,
+          2.674,
+          2.675,
+          2.675,
+          2.676,
+          2.676,
+          2.677,
+          2.677,
+          2.677,
+          2.677,
+          2.677,
+          2.677,
+          2.677,
+          2.677,
+          2.677,
+          2.676,
+          2.676,
+          2.676,
+          2.675,
+          2.675,
+          2.675,
+          2.675,
+          2.674
+        ],
+        "neubau": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "herleitung": "Axpo publiziert keinen Wasserkraft-Zubau (Synthese Folie 39 nennt nur Wind, PV, Gas und Kern); Anlagenpark 2024 4.277 GW ≥ Szenariokapazität, deshalb alles Bestand (A-07).",
+      "fundstellen": [
+        {
+          "dokument": "BFE, Stand der Wasserkraftnutzung in der Schweiz am 31. Dezember 2024 (https://pubdb.bfe.admin.ch/de/publication/download/11720)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Text zur max. möglichen Leistung ab Generator, Tabelle 12",
+          "zitat": "16'576 MW total; Laufkraftwerke 25.8 % der max. möglichen Leistung: 0.258 × 16'576 MW = 4'277 MW."
+        }
+      ],
+      "hinweis": "Alles Bestand: kein publizierter Zubau, Neubau 0 (A-07)."
+    },
+    "Speicherwasserkraft": {
+      "bestand_gw": 12.299,
+      "neubau_gw": 0.0,
+      "reihen": {
+        "bestand": [
+          3.374,
+          3.34,
+          3.375,
+          3.42,
+          3.837,
+          4.26,
+          4.611,
+          4.082,
+          2.836,
+          1.591,
+          0.896,
+          0.509,
+          0.394,
+          0.3,
+          0.217,
+          0.18,
+          0.229,
+          0.454,
+          1.114,
+          2.854,
+          3.843,
+          3.946,
+          3.645,
+          3.524
+        ],
+        "neubau": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "herleitung": "Axpo publiziert keinen Wasserkraft-Zubau (Synthese Folie 39 nennt nur Wind, PV, Gas und Kern); Anlagenpark 2024 12.299 GW ≥ Szenariokapazität, deshalb alles Bestand (A-07).",
+      "fundstellen": [
+        {
+          "dokument": "BFE, Stand der Wasserkraftnutzung in der Schweiz am 31. Dezember 2024 (https://pubdb.bfe.admin.ch/de/publication/download/11720)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Text zur max. möglichen Leistung ab Generator, Tabelle 12",
+          "zitat": "16'576 MW total; Speicherkraftwerke 49.8 %, Pumpspeicher 21.2 %, reine Umwälzwerke 3.2 % = 74.2 %: 0.742 × 16'576 MW = 12'299 MW."
+        }
+      ],
+      "hinweis": "Alles Bestand: kein publizierter Zubau, Neubau 0 (A-07)."
+    },
+    "Windkraft": {
+      "bestand_gw": 0.1,
+      "neubau_gw": 2.5,
+      "reihen": {
+        "bestand": [
+          0.013,
+          0.014,
+          0.014,
+          0.014,
+          0.013,
+          0.013,
+          0.013,
+          0.012,
+          0.012,
+          0.013,
+          0.015,
+          0.016,
+          0.017,
+          0.017,
+          0.017,
+          0.017,
+          0.015,
+          0.013,
+          0.011,
+          0.01,
+          0.011,
+          0.011,
+          0.012,
+          0.013
+        ],
+        "neubau": [
+          0.333,
+          0.343,
+          0.35,
+          0.351,
+          0.336,
+          0.327,
+          0.313,
+          0.29,
+          0.305,
+          0.337,
+          0.368,
+          0.395,
+          0.416,
+          0.428,
+          0.437,
+          0.42,
+          0.38,
+          0.321,
+          0.264,
+          0.25,
+          0.264,
+          0.279,
+          0.297,
+          0.316
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 0.100 GW; Neubau = publizierter Axpo-Zubau 2025 bis 2050 2.500 GW (Synthese Folie 39); Bestand-Anteil 0.038 als konstanter Kapazitätsanteil je Stunde (A-07).",
+      "fundstellen": [
+        {
+          "dokument": "IEA PVPS, National Survey Report Switzerland 2024 (https://iea-pvps.org/wp-content/uploads/2025/09/NSR-Switzerland-2024.pdf)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Tabelle «Installed capacity», Stand 31.12.2024",
+          "zitat": "Windkraft 0.1 GW installiert Ende 2024."
+        },
+        {
+          "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+          "abschnitt": "Szenarienanalyse",
+          "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+          "zitat": "«Zubau der vier Technologien (im Vergleich zu 2025): Wind: +2.5 GW»."
+        }
+      ]
+    },
+    "Photovoltaik": {
+      "bestand_gw": 8.2,
+      "neubau_gw": 16.8,
+      "reihen": {
+        "bestand": [
+          0.542,
+          0.478,
+          0.444,
+          0.446,
+          0.449,
+          0.529,
+          0.536,
+          0.674,
+          1.062,
+          1.4,
+          1.665,
+          1.94,
+          2.453,
+          2.866,
+          3.217,
+          3.253,
+          2.93,
+          2.319,
+          1.659,
+          1.273,
+          1.165,
+          1.056,
+          0.879,
+          0.687
+        ],
+        "neubau": [
+          1.109,
+          0.98,
+          0.909,
+          0.913,
+          0.921,
+          1.085,
+          1.097,
+          1.381,
+          2.176,
+          2.868,
+          3.412,
+          3.974,
+          5.025,
+          5.873,
+          6.591,
+          6.664,
+          6.004,
+          4.751,
+          3.4,
+          2.609,
+          2.386,
+          2.163,
+          1.8,
+          1.406
+        ]
+      },
+      "herleitung": "Bestand = Anlagenpark 2024 8.200 GW; Neubau = publizierter Axpo-Zubau 2025 bis 2050 16.800 GW (Synthese Folie 39); Bestand-Anteil 0.328 als konstanter Kapazitätsanteil je Stunde (A-07).",
+      "fundstellen": [
+        {
+          "dokument": "BFE, Statistik Sonnenenergie 2024 (https://www.swissolar.ch/de/news/detail/wachstum-bestaetigt-solarstrom-fuer-2-millionen-haushalte-74307)",
+          "abschnitt": "Installierte Leistung Ende 2024 (Anlagenpark 2024)",
+          "fundstelle": "Photovoltaik Ende 2024",
+          "zitat": "8.2 GW installiert; Neubau 2024 1'798 MW, Produktion 5'961 GWh."
+        },
+        {
+          "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
+          "abschnitt": "Szenarienanalyse",
+          "fundstelle": "Folie 39 «Zwei realistische Technologie-Mix Optionen»",
+          "zitat": "«Zubau der vier Technologien (im Vergleich zu 2025): PV: +16.8 GW»."
+        }
+      ]
+    }
+  },
+  "investitionskosten": {
+    "Kernkraft": {
+      "chf_pro_kw": {
+        "von": 5000.0,
+        "bis": 12000.0
+      },
+      "anlage": "AP1000 (Grosskraftwerk)",
+      "quelle": "ETH Zürich/PSI, White Paper «Kernkraft und das zukünftige Schweizer Energiesystem» (2026) und Axpo, Makroökonomische Analyse (29.01.2026)",
+      "fundstelle": "ETH/PSI: Overnight-Kapitalkosten 5'000–8'000 CHF2024/kW, in Europa und den USA rund 12'000 CHF/kW beobachtet; Axpo Seite 53: New Nuclear 8'780 CHF/kW.",
+      "preisstand": "2024 (Bandbreite); 2025 (Anker)",
+      "annahme": "Bandbreite ist eine Annahme; der Axpo-Satz ist der szenario-eigene Anker; gilt für den gesamten Kernkraft-Neubau inklusive Ersatzbau",
+      "anker": {
+        "wert": 8780.0,
+        "quelle": "Axpo Energy Reports, Makroökonomische Analyse (29.01.2026), Seite 53: New Nuclear 8'780 CHF/kW (Kostensätze 2025)"
+      }
+    },
+    "Thermisch": {
+      "chf_pro_kw": {
+        "wert": 1578.0
+      },
+      "anlage": "CCGT (Gas)",
+      "quelle": "Axpo Energy Reports, Makroökonomische Analyse (29.01.2026)",
+      "fundstelle": "Seite 53: CCGT Gas 1'578 CHF/kW.",
+      "preisstand": "2025"
+    },
+    "Windkraft": {
+      "chf_pro_kw": {
+        "wert": 2327.0
+      },
+      "anlage": "Wind onshore",
+      "quelle": "Axpo Energy Reports, Makroökonomische Analyse (29.01.2026)",
+      "fundstelle": "Seite 51: Wind onshore 2'327 CHF/kW.",
+      "preisstand": "2025"
+    },
+    "Photovoltaik": {
+      "chf_pro_kw": {
+        "von": 800.0,
+        "bis": 4420.0
+      },
+      "anlage": "PV Dach 4'420 / Alpin 4'420 / Freifläche 800",
+      "quelle": "Axpo Energy Reports, Makroökonomische Analyse (29.01.2026)",
+      "fundstelle": "Seite 51: PV Rooftop 4'420 CHF/kW; Seite 52: PV Alpin 4'420, PV Ground 800 CHF/kW.",
+      "preisstand": "2025",
+      "annahme": "Anlagentyp-Mix (Dach, Alpin, Freifläche) als Annahme"
+    }
   }
 }

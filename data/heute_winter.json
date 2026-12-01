@@ -8,7 +8,8 @@
     "hinweise": [
       "Photovoltaik: Erwartungswerte (Modellschätzung für dezentrale Anlagen), keine Messwerte.",
       "Nettoimport = Import - Export; negative Werte bedeuten Exportüberschuss.",
-      "Pumpspeicher: Turbinieren zählt zu Speicherwasserkraft; Pumpstrom ist im Netzverbrauch enthalten."
+      "Pumpspeicher: Turbinieren zählt zu Speicherwasserkraft; Pumpstrom ist im Netzverbrauch enthalten.",
+      "Alle Anlagen sind Bestand (Anlagenpark 2024); Neubau-Teilbänder zeigen nur die 2050-Diagramme."
     ],
     "kategorien_mapping": {
       "Kernkraft": "nuclear",

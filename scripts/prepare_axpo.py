@@ -5,13 +5,18 @@ Stundenwerten, Niveau aus den publizierten Axpo-Werten. Die transkribierte
 Tabelle ``data/raw/axpo_koexistenz_2050.csv`` traegt je Zeile Dokument,
 Abschnitt, Fundstelle und Zitat; eine Zeile ohne Fundstelle wird abgelehnt
 (C-005). Es wird nichts aus Grafiken digitisiert.
+
+Der Bestand/Neubau-Split folgt A-07: Anlagenpark 2024 gegen den publizierten
+Axpo-Zubau (Synthese Folie 39); bei Kernkraft das Dreiband aus A-04/A-07. Die
+Investitionskosten folgen A-08 (Axpo-Saetze 2025, EP2050+ nur wo Axpo keinen
+Satz druckt).
 """
 
 from __future__ import annotations
 
-import csv
 import json
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -22,12 +27,22 @@ if str(ROOT) not in sys.path:
 
 from generators.data_format import CATEGORIES, validate  # noqa: E402
 from generators.prepare_common import (  # noqa: E402
+    ANLAGENPARK,
+    CITATION_FIELDS,
+    KOSTENSAETZE,
     ROUND_DIGITS,
     SCENARIO_2050_WINDOWS,
     SEASONS,
+    AnlagenparkRow,
+    Kostensatz,
     PrepareError,
     hours,
+    kosten_block,
+    load_anlagenpark,
+    load_investitionskosten,
     number,
+    read_rows,
+    share_split,
 )
 
 TRANSCRIPTION = ROOT / "data" / "raw" / "axpo_koexistenz_2050.csv"
@@ -51,6 +66,7 @@ FACHANALYSE_URL = (
 )
 RETRIEVED = "2026-11-30"
 SCENARIO = "Koexistenz (Erneuerbare + Gas + Kern)"
+SZENARIO_KUERZEL = "mit"
 
 FIELDS = (
     "schluessel",
@@ -60,10 +76,22 @@ FIELDS = (
     "fundstelle",
     "zitat",
 )
-CITATION_FIELDS = ("dokument", "abschnitt", "fundstelle", "zitat")
 HOURS = hours()
 SEASON_DAYS = {"sommer": 183, "winter": 182}
 SEASON_LABEL = {"sommer": "Sommer", "winter": "Winter"}
+
+# Kernkraft-Dreiband nach A-04/A-07: Beznau-Kompensation (3 TWh Winter) und
+# restliche AP1000-Leistung (6 TWh Winter), beide konstant über 24 Stunden.
+ERSATZBAU_GW = 0.69
+NEUBAU_KERN_GW = 1.37
+KERN_SOCKEL_GW = ERSATZBAU_GW + NEUBAU_KERN_GW
+
+# Publizierter Axpo-Zubau 2025 bis 2050 je Kategorie (Synthese Folie 39).
+ZUBAU_KEYS = {
+    "Thermisch": "zubau_gas_gw",
+    "Windkraft": "zubau_wind_gw",
+    "Photovoltaik": "zubau_pv_gw",
+}
 
 REQUIRED_KEYS = (
     "importe_winter_twh",
@@ -84,6 +112,10 @@ REQUIRED_KEYS = (
     "anteil_kern_winter",
     "anteil_pv_winter",
     "total_winter_twh",
+    "zubau_wind_gw",
+    "zubau_pv_gw",
+    "zubau_gas_gw",
+    "zubau_kern_gw",
 )
 
 
@@ -98,37 +130,37 @@ class Entry:
     fundstelle: str
     zitat: str
 
+    def citation(self) -> dict[str, str]:
+        return {
+            "dokument": self.dokument,
+            "abschnitt": self.abschnitt,
+            "fundstelle": self.fundstelle,
+            "zitat": self.zitat,
+        }
+
 
 def load_transcription(path: Path | str = TRANSCRIPTION) -> dict[str, Entry]:
     """Liest die Tabelle und lehnt Zeilen ohne Fundstelle ab (C-005)."""
     entries: dict[str, Entry] = {}
-    try:
-        with Path(path).open(encoding="utf-8", newline="") as handle:
-            reader = csv.DictReader(handle)
-            if reader.fieldnames is None or tuple(reader.fieldnames) != FIELDS:
-                raise PrepareError("Kopfzeile passt nicht: erwartet " + ", ".join(FIELDS) + ".")
-            for line, raw in enumerate(reader, start=2):
-                key = (raw.get("schluessel") or "").strip()
-                if not key:
-                    raise PrepareError(f"Zeile {line}: schluessel fehlt.")
-                if key in entries:
-                    raise PrepareError(f"Zeile {line}: schluessel {key!r} ist doppelt.")
-                missing = [field for field in CITATION_FIELDS if not (raw.get(field) or "").strip()]
-                if missing:
-                    raise PrepareError(
-                        f"Zeile {line} ({key}): Fundstelle fehlt ({', '.join(missing)})."
-                    )
-                value = number(raw.get("wert"), field="wert", line=line)
-                entries[key] = Entry(
-                    schluessel=key,
-                    wert=value,
-                    dokument=(raw["dokument"] or "").strip(),
-                    abschnitt=(raw["abschnitt"] or "").strip(),
-                    fundstelle=(raw["fundstelle"] or "").strip(),
-                    zitat=(raw["zitat"] or "").strip(),
-                )
-    except OSError as exc:
-        raise PrepareError(str(exc)) from exc
+    for row in read_rows(
+        path,
+        fields=FIELDS,
+        citation_fields=CITATION_FIELDS,
+        label_field="schluessel",
+    ):
+        key = row.values["schluessel"]
+        if not key:
+            raise PrepareError(f"Zeile {row.line}: schluessel fehlt.")
+        if key in entries:
+            raise PrepareError(f"Zeile {row.line}: schluessel {key!r} ist doppelt.")
+        entries[key] = Entry(
+            schluessel=key,
+            wert=number(row.values.get("wert"), field="wert", line=row.line),
+            dokument=row.values["dokument"],
+            abschnitt=row.values["abschnitt"],
+            fundstelle=row.values["fundstelle"],
+            zitat=row.values["zitat"],
+        )
 
     missing_keys = [key for key in REQUIRED_KEYS if key not in entries]
     if missing_keys:
@@ -179,6 +211,9 @@ def check_transcription(entries: dict[str, Entry]) -> None:
 
     if _value(entries, "hydro_lauf_jahr_twh") <= _value(entries, "hydro_lauf_winter_twh"):
         raise PrepareError("Laufwasser-Jahresmenge muss groesser als die Wintermenge sein.")
+
+    if _value(entries, "zubau_kern_gw") <= 0:
+        raise PrepareError("Der publizierte Kernkraft-Zubau muss groesser null sein.")
 
 
 def season_days(zero_payload: dict[str, Any], season: str) -> int:
@@ -241,8 +276,106 @@ def _shape(zero_payload: dict[str, Any], category: str) -> list[float]:
     return [float(value) for value in values]
 
 
+def nuclear_split(series: list[float], entries: dict[str, Entry]) -> dict[str, Any]:
+    """Kernkraft-Dreiband: Bestand = Rest, Ersatzbau und Neubau konstant (A-04)."""
+    if len(set(series)) != 1:
+        raise PrepareError("Kernkraft-Serie muss fuer das Dreiband konstant sein.")
+    level = round(series[0], ROUND_DIGITS)
+    bestand_level = round(level - KERN_SOCKEL_GW, ROUND_DIGITS)
+    if bestand_level < 0:
+        raise PrepareError(
+            "Kernkraft-Serie "
+            f"{level:.3f} GW liegt unter Ersatzbau plus Neubau ({KERN_SOCKEL_GW:.2f} GW); "
+            "der Bestand waere negativ."
+        )
+    bestand = [bestand_level] * len(series)
+    ersatzbau = [ERSATZBAU_GW] * len(series)
+    neubau = [NEUBAU_KERN_GW] * len(series)
+    herleitung = (
+        f"Kernkraft-Dreiband (A-04, A-07): Ersatzbau {ERSATZBAU_GW:.2f} GW "
+        "(Beznau-Kompensation, 3 TWh Winter) und Neubau "
+        f"{NEUBAU_KERN_GW:.2f} GW (restliche AP1000-Leistung, 6 TWh Winter) konstant "
+        f"über 24 Stunden; Bestand = Szenariotag-Leistung {level:.3f} GW − "
+        f"{KERN_SOCKEL_GW:.2f} GW = {bestand_level:.3f} GW (Laufzeitverlängerung Gösgen "
+        "und Leibstadt, rund 9 TWh Winter)."
+    )
+    return {
+        "bestand_gw": bestand_level,
+        "neubau_gw": NEUBAU_KERN_GW,
+        "ersatzbau_gw": ERSATZBAU_GW,
+        "reihen": {"bestand": bestand, "ersatzbau": ersatzbau, "neubau": neubau},
+        "herleitung": herleitung,
+        "fundstellen": [
+            entries["kern_bestand_lzb_winter_twh"].citation(),
+            entries["kern_neu_winter_twh"].citation(),
+            entries["zubau_kern_gw"].citation(),
+        ],
+    }
+
+
+def category_split(
+    category: str,
+    series: list[float],
+    park: AnlagenparkRow,
+    entries: dict[str, Entry],
+) -> dict[str, Any]:
+    """Split einer Nicht-Kernkraft-Kategorie nach dem publizierten Axpo-Zubau."""
+    key = ZUBAU_KEYS.get(category)
+    if key is None:
+        zubau = 0.0
+        herleitung = (
+            "Axpo publiziert keinen Wasserkraft-Zubau (Synthese Folie 39 nennt nur "
+            "Wind, PV, Gas und Kern); Anlagenpark 2024 "
+            f"{park.gw:.3f} GW ≥ Szenariokapazität, deshalb alles Bestand (A-07)."
+        )
+        fundstellen = [park.citation()]
+    else:
+        zubau = _value(entries, key)
+        herleitung = (
+            f"Bestand = Anlagenpark 2024 {park.gw:.3f} GW; Neubau = publizierter "
+            f"Axpo-Zubau 2025 bis 2050 {zubau:.3f} GW (Synthese Folie 39); Bestand-Anteil "
+            f"{park.gw / (park.gw + zubau):.3f} als konstanter Kapazitätsanteil je Stunde "
+            "(A-07)."
+        )
+        fundstellen = [park.citation(), entries[key].citation()]
+    bestand, neubau = share_split(series, park.gw, zubau)
+    entry: dict[str, Any] = {
+        "bestand_gw": round(park.gw, ROUND_DIGITS),
+        "neubau_gw": round(zubau, ROUND_DIGITS),
+        "reihen": {"bestand": bestand, "neubau": neubau},
+        "herleitung": herleitung,
+        "fundstellen": fundstellen,
+    }
+    if zubau <= 0:
+        entry["hinweis"] = "Alles Bestand: kein publizierter Zubau, Neubau 0 (A-07)."
+    return entry
+
+
+def build_split(
+    reihen: Mapping[str, list[float]],
+    park: Mapping[str, AnlagenparkRow],
+    entries: dict[str, Entry],
+) -> dict[str, dict[str, Any]]:
+    """Split je Kategorie: Anlagenpark 2024, Axpo-Zubau, Kernkraft-Dreiband."""
+    missing = [category for category in CATEGORIES if category not in park]
+    if missing:
+        raise PrepareError("Anlagenpark unvollstaendig: " + ", ".join(missing))
+    split: dict[str, dict[str, Any]] = {}
+    for category in CATEGORIES:
+        if category == "Kernkraft":
+            split[category] = nuclear_split(reihen[category], entries)
+        else:
+            split[category] = category_split(category, reihen[category], park[category], entries)
+    return split
+
+
 def build_dataset(
-    zero_payload: dict[str, Any], entries: dict[str, Entry], season: str
+    zero_payload: dict[str, Any],
+    entries: dict[str, Entry],
+    season: str,
+    *,
+    park: Mapping[str, AnlagenparkRow],
+    costs: dict[tuple[str, str], Kostensatz],
 ) -> dict[str, Any]:
     """Baut eine validierte Datendatei nach docs/design.md (NFR-006)."""
     if season not in SEASONS:
@@ -277,6 +410,9 @@ def build_dataset(
     reihen["Netzverbrauch"] = verbrauch
     reihen["Nettoimport"] = nettoimport
 
+    split = build_split(reihen, park, entries)
+    neubau = {category: entry["neubau_gw"] for category, entry in split.items()}
+
     fundstellen = [
         {
             "schluessel": entry.schluessel,
@@ -300,6 +436,7 @@ def build_dataset(
             "tage": days,
             "quell_dateien": [
                 "data/raw/axpo_koexistenz_2050.csv",
+                "data/raw/anlagenpark_2024.csv",
                 f"data/zero_basis_{season}.json",
             ],
             "herleitung": (
@@ -316,7 +453,10 @@ def build_dataset(
                 "Nutzerentscheidung vom 2026-12-01. Eine Kategorie (A-04); ZERO "
                 "Basis enthält keine Kernkraft-Form, deshalb dokumentierte "
                 "Grundlast. Netzverbrauch aus ZERO Basis; Nettoimport = Verbrauch − "
-                "Produktion je Stunde."
+                "Produktion je Stunde. Bestand/Neubau nach A-07: Bestand = "
+                "Anlagenpark 2024 (data/raw/anlagenpark_2024.csv), Neubau = "
+                "publizierter Axpo-Zubau 2025 bis 2050 (Synthese Folie 39); "
+                "Kernkraft als Dreiband nach A-04."
             ),
             "fundstellen": fundstellen,
             "kategorien_mapping": {
@@ -347,12 +487,21 @@ def build_dataset(
                 "berechnete Nettoimport von Axpos publiziertem Winterwert ab "
                 "(A-03). Der LZB-Zusatz senkt den Nettoimport um 9 TWh gegenüber "
                 "dem publizierten Koexistenz-Balken.",
+                "Bestand/Neubau: Anlagenpark 2024 gegen den publizierten Axpo-Zubau "
+                "2025 bis 2050 (Synthese Folie 39: Wind +2.5 GW, PV +16.8 GW, Gas "
+                "+0.4 GW, Kern +2.2 GW); Wasserkraft ohne publizierten Zubau, "
+                "deshalb alles Bestand (A-07).",
+                "Kernkraft-Teilbänder: Bestand = Laufzeitverlängerung, Ersatzbau "
+                "0.69 GW (Beznau-Kompensation) und Neubau 1.37 GW (restliche "
+                "AP1000-Leistung) konstant über 24 Stunden (A-04, A-07).",
             ],
             "kategorien": list(CATEGORIES),
             "einheit": "GW",
         },
         "stunden": list(HOURS),
         "reihen": reihen,
+        "bestand_neubau": split,
+        "investitionskosten": kosten_block(costs, SZENARIO_KUERZEL, neubau),
     }
 
 
@@ -360,9 +509,14 @@ def write_datasets(
     transcription_path: Path | str = TRANSCRIPTION,
     zero_paths: dict[str, Path] | None = None,
     out_dir: Path | str = DATA_DIR,
+    *,
+    park_path: Path | str = ANLAGENPARK,
+    cost_path: Path | str = KOSTENSAETZE,
 ) -> list[Path]:
     """Schreibt je Jahreszeit eine Datendatei und gibt die Pfade zurueck."""
     entries = load_transcription(transcription_path)
+    park = load_anlagenpark(park_path)
+    costs = load_investitionskosten(cost_path)
     paths_in = ZERO_PATHS if zero_paths is None else zero_paths
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -372,7 +526,7 @@ def write_datasets(
             zero_payload = json.loads(Path(paths_in[season]).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise PrepareError(f"{paths_in[season]}: {exc}") from exc
-        payload = build_dataset(zero_payload, entries, season)
+        payload = build_dataset(zero_payload, entries, season, park=park, costs=costs)
         path = out / f"koexistenz_{season}.json"
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         written.append(path)

@@ -85,6 +85,9 @@ Der Szenariotag entsteht je Jahreszeit so:
   Strombedarf (A-03). Die Diagramme sind keine Vorhersage.
 - Die Werte sind gerundete publizierte Grössen; die Aufteilung Hydro und die
   Sommerwerte sind dokumentierte Rechnungen, keine zusätzlichen Messwerte.
+- Der Bestand/Neubau-Split nutzt den publizierten Zubau 2025 bis 2050
+  (`zubau_*_gw`, Synthese Folie 39) gegen den Anlagenpark 2024; Herleitung und
+  Kostensätze in `data/raw/README_bestand_neubau.md`.
 - Die Laufzeitverlängerung (9 TWh Winter) ist eine Nutzerentscheidung vom
   2026-12-01, nicht der publizierte Koexistenz-Balken (dort 0 TWh Bestand). Die
   Fundstelle ist Synthese Folie 42; die Basis-Summe 46 TWh bleibt ohne LZB.

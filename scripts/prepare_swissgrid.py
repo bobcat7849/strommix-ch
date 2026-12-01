@@ -32,7 +32,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from generators.data_format import CATEGORIES, validate  # noqa: E402
-from generators.prepare_common import PrepareError, number  # noqa: E402
+from generators.prepare_common import BESTAND_HINWEIS, PrepareError, number  # noqa: E402
 
 ABRUF_DATUM = "2026-11-30"
 
@@ -318,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
                 quell_url=_quell_url(season),
                 abrufdatum=args.abrufdatum,
                 herleitung=_herleitung(season, day_text),
-                hinweise=[PV_HINWEIS, NETTOIMPORT_HINWEIS, PUMP_HINWEIS],
+                hinweise=[PV_HINWEIS, NETTOIMPORT_HINWEIS, PUMP_HINWEIS, BESTAND_HINWEIS],
             )
             target = out_dir / f"heute_{season}.json"
             target.write_text(
