@@ -14,9 +14,7 @@ import pytest
 
 from generators.data_format import CATEGORIES, validate_file
 from generators.prepare_common import (
-    ANLAGENPARK_FIELDS,
     BESTAND_HINWEIS,
-    KOSTEN_FIELDS,
     load_anlagenpark,
     load_investitionskosten,
 )
@@ -33,6 +31,7 @@ from scripts.prepare_axpo import (
     scale_profile,
     write_datasets,
 )
+from tests._tables import write_costs, write_park
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -123,25 +122,12 @@ def _park_values() -> dict[str, float]:
     }
 
 
-def _write_park(path: Path, values: dict[str, float] | None = None) -> Path:
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(ANLAGENPARK_FIELDS))
-        writer.writeheader()
-        for kategorie, gw in (values or _park_values()).items():
-            writer.writerow(
-                {
-                    "kategorie": kategorie,
-                    "gw": gw,
-                    "quelle": "Testquelle",
-                    "fundstelle": "Testfundstelle",
-                    "zitat": "Testzitat",
-                }
-            )
-    return path
+def _park_path(tmp_path: Path) -> Path:
+    return write_park(tmp_path / "park.csv", _park_values())
 
 
-def _write_costs(path: Path) -> Path:
-    rows: dict[tuple[str, str], dict[str, Any]] = {
+def _cost_rows() -> dict[tuple[str, str], dict[str, Any]]:
+    return {
         ("mit", "Kernkraft"): {
             "von": 5000,
             "bis": 12000,
@@ -167,32 +153,18 @@ def _write_costs(path: Path) -> Path:
             "preisstand": "2020",
         },
     }
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(KOSTEN_FIELDS))
-        writer.writeheader()
-        for (szenario, kategorie), values in rows.items():
-            row = {field: "" for field in KOSTEN_FIELDS}
-            row.update(
-                {
-                    "szenario": szenario,
-                    "kategorie": kategorie,
-                    "anlage": "Testanlage",
-                    "quelle": "Testquelle",
-                    "fundstelle": "Testfundstelle",
-                    "preisstand": "2025",
-                }
-            )
-            row.update({key: str(value) for key, value in values.items()})
-            writer.writerow(row)
-    return path
+
+
+def _costs_path(tmp_path: Path) -> Path:
+    return write_costs(tmp_path / "kosten.csv", _cost_rows(), preisstand="2025")
 
 
 def _park(tmp_path: Path) -> dict[str, Any]:
-    return load_anlagenpark(_write_park(tmp_path / "park.csv"))
+    return load_anlagenpark(_park_path(tmp_path))
 
 
 def _costs(tmp_path: Path) -> dict[tuple[str, str], Any]:
-    return load_investitionskosten(_write_costs(tmp_path / "kosten.csv"))
+    return load_investitionskosten(_costs_path(tmp_path))
 
 
 def _write_transcription(path: Path, entries: dict[str, Entry] | None = None) -> Path:
@@ -347,8 +319,8 @@ def test_write_datasets_with_fixtures_produces_valid_files(tmp_path: Path) -> No
         transcription,
         zero_paths,
         tmp_path / "data",
-        park_path=_write_park(tmp_path / "park.csv"),
-        cost_path=_write_costs(tmp_path / "kosten.csv"),
+        park_path=_park_path(tmp_path),
+        cost_path=_costs_path(tmp_path),
     )
     assert [path.name for path in paths] == ["koexistenz_sommer.json", "koexistenz_winter.json"]
     for path in paths:
@@ -466,7 +438,7 @@ def test_costs_block_mit_scenario_from_fixture_table(tmp_path: Path) -> None:
     # EP2050+-Fallback steht in der Tabelle (A-08).
     assert "Laufwasserkraft" not in kosten
     assert "Speicherwasserkraft" not in kosten
-    table = load_investitionskosten(_write_costs(tmp_path / "kosten.csv"))
+    table = load_investitionskosten(_costs_path(tmp_path))
     fallback = table[("mit", "Speicherwasserkraft")]
     assert (fallback.von, fallback.bis) == (1616.0, 6338.0)
     assert fallback.preisstand == "2020"

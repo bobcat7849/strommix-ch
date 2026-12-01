@@ -108,7 +108,7 @@ class Table11Row:
     gw: float
     zitat: str
 
-    def fundstelle(self) -> dict[str, str]:
+    def citation(self) -> dict[str, str]:
         return {
             "dokument": TABLE_11_DOCUMENT,
             "abschnitt": TABLE_11_SECTION,
@@ -182,35 +182,35 @@ def scenario_capacities(park: Mapping[str, AnlagenparkRow]) -> dict[str, Categor
         "Kernkraft": CategoryCapacity(
             gw=round(rows["Kernkraftwerke"].gw, ROUND_DIGITS),
             herleitung="Tabelle 11: Kernkraftwerke 2050.",
-            fundstellen=(rows["Kernkraftwerke"].fundstelle(),),
+            fundstellen=(rows["Kernkraftwerke"].citation(),),
         ),
         "Thermisch": CategoryCapacity(
             gw=round(thermal, ROUND_DIGITS),
             herleitung="Fossile KW plus gekoppelte Erzeugung aus Tabelle 11 ergeben Thermisch.",
             fundstellen=(
-                rows["Fossile KW"].fundstelle(),
-                rows["Gekoppelte Erzeugung"].fundstelle(),
+                rows["Fossile KW"].citation(),
+                rows["Gekoppelte Erzeugung"].citation(),
             ),
         ),
         "Laufwasserkraft": CategoryCapacity(
             gw=round(water.gw * park_lauf / water_park, ROUND_DIGITS),
             herleitung=water_text,
-            fundstellen=(water.fundstelle(),),
+            fundstellen=(water.citation(),),
         ),
         "Speicherwasserkraft": CategoryCapacity(
             gw=round(water.gw * park_speicher / water_park, ROUND_DIGITS),
             herleitung=water_text,
-            fundstellen=(water.fundstelle(),),
+            fundstellen=(water.citation(),),
         ),
         "Windkraft": CategoryCapacity(
             gw=round(rows["Windenergie"].gw, ROUND_DIGITS),
             herleitung="Tabelle 11: Windenergie 2050.",
-            fundstellen=(rows["Windenergie"].fundstelle(),),
+            fundstellen=(rows["Windenergie"].citation(),),
         ),
         "Photovoltaik": CategoryCapacity(
             gw=round(rows["Photovoltaik"].gw, ROUND_DIGITS),
             herleitung="Tabelle 11: Photovoltaik 2050.",
-            fundstellen=(rows["Photovoltaik"].fundstelle(),),
+            fundstellen=(rows["Photovoltaik"].citation(),),
         ),
     }
 

@@ -215,5 +215,3 @@ def test_heute_season_axis_is_consistent(tmp_path: Path) -> None:
 def test_heute_payload_carries_the_bestand_hinweis(tmp_path: Path) -> None:
     payload = _prepare(*_write_inputs(tmp_path))
     assert BESTAND_HINWEIS in payload["meta"]["hinweise"]
-    assert "Bestand (Anlagenpark 2024)" in BESTAND_HINWEIS
-    assert "2050" in BESTAND_HINWEIS

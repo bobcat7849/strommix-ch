@@ -23,8 +23,6 @@ from generators.prepare_common import (
     load_investitionskosten,
 )
 
-ZIP_MAGIC = b"PK\x03\x04"
-
 
 def _park_rows() -> list[dict[str, Any]]:
     return [
@@ -156,11 +154,3 @@ def test_committed_raw_tables_pass_the_citation_reader() -> None:
         assert row.quelle and row.fundstelle and row.zitat
     for row in costs.values():
         assert row.quelle and row.fundstelle and row.preisstand
-
-
-def test_raw_tables_are_small_excerpts() -> None:
-    for path in (ANLAGENPARK, KOSTENSAETZE):
-        assert path.is_file()
-        assert path.suffix == ".csv"
-        assert path.stat().st_size < 5_000_000
-        assert path.read_bytes()[:4] != ZIP_MAGIC

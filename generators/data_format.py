@@ -16,7 +16,11 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from generators.prepare_common import BESTAND_HINWEIS, ROUND_DIGITS
+from generators.prepare_common import (
+    BESTAND_HINWEIS,
+    KOSTEN_CITATION_FIELDS,
+    ROUND_DIGITS,
+)
 
 # Feste Kategorienreihenfolge, unten nach oben im Diagramm (FR-005).
 CATEGORIES = (
@@ -43,7 +47,6 @@ HOURS = tuple(range(24))
 
 SPLIT_BANDS = ("bestand", "neubau")
 ERSATZBAU_CATEGORY = "Kernkraft"
-KOSTEN_CITATION_FIELDS = ("quelle", "fundstelle", "preisstand")
 # 1-MW-Rundung: Teilbandsumme und Kategorieserie duerfen um hoechstens 0,001 GW
 # abweichen.
 SUM_TOLERANCE = 10 ** (-ROUND_DIGITS)

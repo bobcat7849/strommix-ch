@@ -409,6 +409,8 @@ def _add_stack(
             # Nullserie (z. B. Kernkraft "ohne"): keine Flaeche, kein Teilband.
             continue
         if category not in split:
+            # Heute-SVGs (ohne bestand_neubau-Block): eine Flaeche, bewusst ohne
+            # data-band und band-bestand.
             lower = [bands[hour][index][0] for hour in range(24)]
             upper = [bands[hour][index][1] for hour in range(24)]
             ET.SubElement(

@@ -11,12 +11,7 @@ from typing import Any
 import pytest
 
 from generators.data_format import CATEGORIES, validate_file
-from generators.prepare_common import (
-    ANLAGENPARK_FIELDS,
-    KOSTEN_FIELDS,
-    load_anlagenpark,
-    load_investitionskosten,
-)
+from generators.prepare_common import load_anlagenpark, load_investitionskosten
 from scripts.prepare_ep2050 import (
     EXTRACT,
     FIELDS,
@@ -29,6 +24,7 @@ from scripts.prepare_ep2050 import (
     typical_day,
     write_datasets,
 )
+from tests._tables import write_costs, write_park
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
@@ -65,66 +61,6 @@ def _park_values() -> dict[str, float]:
     }
 
 
-def _write_park(path: Path, values: dict[str, float] | None = None) -> Path:
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(ANLAGENPARK_FIELDS))
-        writer.writeheader()
-        for kategorie, gw in (values or _park_values()).items():
-            writer.writerow(
-                {
-                    "kategorie": kategorie,
-                    "gw": gw,
-                    "quelle": "Testquelle",
-                    "fundstelle": "Testfundstelle",
-                    "zitat": "Testzitat",
-                }
-            )
-    return path
-
-
-def _write_costs(path: Path) -> Path:
-    rows: dict[tuple[str, str], dict[str, Any]] = {
-        ("ohne", "Kernkraft"): {"wert": 9999},
-        ("ohne", "Thermisch"): {"wert": 777},
-        ("ohne", "Laufwasserkraft"): {"wert": 3456},
-        ("ohne", "Speicherwasserkraft"): {
-            "von": 1111,
-            "bis": 2222,
-            "annahme": "Anlagentyp-Mix als Annahme",
-        },
-        ("ohne", "Windkraft"): {"wert": 2345},
-        ("ohne", "Photovoltaik"): {"wert": 1234},
-    }
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(KOSTEN_FIELDS))
-        writer.writeheader()
-        for (szenario, kategorie), values in rows.items():
-            row = {field: "" for field in KOSTEN_FIELDS}
-            row.update(
-                {
-                    "szenario": szenario,
-                    "kategorie": kategorie,
-                    "anlage": "Testanlage",
-                    "quelle": "Testquelle",
-                    "fundstelle": "Testfundstelle",
-                    "preisstand": "2020",
-                }
-            )
-            row.update({key: str(value) for key, value in values.items()})
-            writer.writerow(row)
-    return path
-
-
-def _fixture_payload(tmp_path: Path, season: str = "sommer") -> dict[str, Any]:
-    hours = load_extract(_write_extract(tmp_path / "extract.csv", _boundary_days()))
-    return build_dataset(
-        hours,
-        season,
-        park=load_anlagenpark(_write_park(tmp_path / "park.csv")),
-        costs=load_investitionskosten(_write_costs(tmp_path / "kosten.csv")),
-    )
-
-
 def _write_extract(path: Path, days: dict[date, dict[str, Any]]) -> Path:
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -139,6 +75,39 @@ def _write_extract(path: Path, days: dict[date, dict[str, Any]]) -> Path:
                     row[field] = raw[hour] if isinstance(raw, list) else raw
                 writer.writerow([row[field] for field in FIELDS])
     return path
+
+
+def _cost_rows() -> dict[tuple[str, str], dict[str, Any]]:
+    return {
+        ("ohne", "Kernkraft"): {"wert": 9999},
+        ("ohne", "Thermisch"): {"wert": 777},
+        ("ohne", "Laufwasserkraft"): {"wert": 3456},
+        ("ohne", "Speicherwasserkraft"): {
+            "von": 1111,
+            "bis": 2222,
+            "annahme": "Anlagentyp-Mix als Annahme",
+        },
+        ("ohne", "Windkraft"): {"wert": 2345},
+        ("ohne", "Photovoltaik"): {"wert": 1234},
+    }
+
+
+def _park_path(tmp_path: Path) -> Path:
+    return write_park(tmp_path / "park.csv", _park_values())
+
+
+def _costs_path(tmp_path: Path) -> Path:
+    return write_costs(tmp_path / "kosten.csv", _cost_rows(), preisstand="2020")
+
+
+def _fixture_payload(tmp_path: Path, season: str = "sommer") -> dict[str, Any]:
+    hours = load_extract(_write_extract(tmp_path / "extract.csv", _boundary_days()))
+    return build_dataset(
+        hours,
+        season,
+        park=load_anlagenpark(_park_path(tmp_path)),
+        costs=load_investitionskosten(_costs_path(tmp_path)),
+    )
 
 
 def _boundary_days() -> dict[date, dict[str, Any]]:
@@ -255,8 +224,8 @@ def test_written_datasets_pass_the_validator(tmp_path: Path) -> None:
     paths = write_datasets(
         extract,
         tmp_path / "data",
-        park_path=_write_park(tmp_path / "park.csv"),
-        cost_path=_write_costs(tmp_path / "kosten.csv"),
+        park_path=_park_path(tmp_path),
+        cost_path=_costs_path(tmp_path),
     )
     assert [path.name for path in paths] == ["zero_basis_sommer.json", "zero_basis_winter.json"]
     for path in paths:
@@ -307,7 +276,7 @@ def test_all_bestand_when_park_exceeds_capacity(tmp_path: Path) -> None:
     assert thermisch["reihen"]["bestand"] == payload["reihen"]["Thermisch"]
     assert "Thermisch" not in payload["investitionskosten"]
 
-    park = load_anlagenpark(_write_park(tmp_path / "park.csv"))
+    park = load_anlagenpark(_park_path(tmp_path))
     capacities = scenario_capacities(park)
     assert capacities["Thermisch"].gw == 1.3
     assert capacities["Photovoltaik"].gw == 37.5
