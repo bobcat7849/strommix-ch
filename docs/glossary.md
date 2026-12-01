@@ -33,3 +33,9 @@ Begriffe der Website «Strommix Schweiz: heute vs. 2050». Anforderungen, Use Ca
 | Energiemenge | Über die Zeit summierter Strom in Gigawattstunden (GWh) oder Terawattstunden (TWh); 1 TWh entspricht 1000 GWh. | |
 | Netto-Null | Schweizer Klimaziel für 2050: keine Netto-Treibhausgasemissionen mehr; Zielrahmen des Szenarios ZERO Basis. | |
 | Stromgesetz 2024 | Revidiertes Stromgesetz, am 9. Juni 2024 angenommen: hebt das Neubauverbot für Kernkraftwerke auf, setzt Ausbauziele für neue Erneuerbare (rund 45 TWh bis 2050) und ein Ziel für Winter-Nettoimporte (höchstens 5 TWh). | |
+| Anlagenpark | Gesamtheit der installierten Produktionsanlagen einer Kategorie; Massgrösse ist die installierte Leistung. «Anlagenpark 2024» ist der Bestand am Ende 2024. | Fleet |
+| Bestand | Anlagen einer Kategorie, die Ende 2024 bereits stehen; in den 2050-Diagrammen als unteres Teilband je Kategorie gezeigt. Verlängerte Kernkraftwerke zählen zum Bestand (Laufzeitverlängerung). | Altbestand, Zubau |
+| Neubau | Anlagen, die nach 2024 zusätzlich zum Bestand gebaut werden; der Teil ihrer Leistung, der ausscheidende Bestandsanlagen ersetzt, heisst Ersatzbau. | Zubau |
+| Ersatzbau | Neubau-Leistung, die stillgelegte Bestandsanlagen ersetzt — konkret die Beznau-Kompensation (rund 3 TWh Winter, rund 0,69 GW) als Teil der Leistung der zwei AP1000-Blöcke; als mittleres Teilband der Kategorie Kernkraft gezeigt. | Ersatzkraftwerke ohne bestimmte Technologie |
+| Laufzeitverlängerung (LZB) | Weiterbetrieb der bestehenden Kernkraftwerke über die bisher geplante Laufzeit hinaus (Gösgen und Leibstadt bis 80 Jahre); Bestandsanlage. | |
+| Investitionskostensatz | Publizierte Baukosten je installiertem Kilowatt (CHF/kW), ohne Betriebs- und Kapitalkosten, aus einer Quelle der Datenquellen-Sektion. | |
