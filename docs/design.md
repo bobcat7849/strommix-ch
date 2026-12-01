@@ -1,6 +1,6 @@
 # Design — Strommix Schweiz: heute vs. 2050
 
-Technisches Design zu `docs/requirements.md` (FR-001 bis FR-010, NFR-001 bis NFR-007, C-001 bis C-008, A-01 bis A-06); Begriffe aus `docs/glossary.md`. Das Design ändert keine Anforderungen. Stand: 30.11.2026.
+Technisches Design zu `docs/requirements.md` (FR-001 bis FR-012, NFR-001 bis NFR-007, C-001 bis C-008, A-01 bis A-08); Begriffe aus `docs/glossary.md`. Das Design ändert keine Anforderungen. Stand: 30.11.2026; Abschnitt «Erweiterung Bestand/Neubau (#7)» ergänzt am 01.12.2026.
 
 ## Lösungsidee
 
@@ -126,6 +126,71 @@ Seams — einer je Artefaktart, alle mit synthetischen Fixtures (`tmp_path`), ke
 - Seite (stdlib html.parser): Abschnittsfolge nach A-05, jede Diagramm-Referenz existiert, alt-Text und Quellenzeile je Diagramm.
 
 Lighthouse, 320-px-Darstellung und Browsermatrix (NFR-003, NFR-005) sind End-to-End-Prüfungen der Test-Design- und Abnahmestufe, nicht der Implementierungstickets. Werkzeuge: pytest und stdlib, keine neuen Abhängigkeiten. Vorlage im Repo: keine (leeres Repo); Fixtures entstehen mit den Tickets.
+
+## Erweiterung Bestand/Neubau (#7)
+
+Stand: 01.12.2026 (Ticket #7). Umgesetzt werden FR-005 (geändert), FR-011, FR-012, NFR-004/NFR-006/NFR-007 (geändert), C-005 (geändert), A-04 (geändert), A-07, A-08. Das Design ändert keine Anforderungen — der Katalog (Commit af1cbc0) trägt jede Entscheidung. Eine Setzung innerhalb A-08: Wo der Katalog für Speicherwasserkraft zwei publizierte EP2050+-Sätze nennt (Speicherkraftwerke 6'338, Pumpspeicher 1'616), zeigt die Seite die Bandbreite 1'616–6'338 als Anlagentyp-Annahme — die Form, die FR-012 für Spannen ausdrücklich erlaubt und die der Photovoltaik-Logik folgt.
+
+### Entscheidung: Teilband-Kodierung — Bestand bleibt exakt die heutige Fläche, Neubau und Ersatzbau hell mit je einem eigenen Muster
+
+Reihenfolge je Kategoriefläche (FR-011, A-04): unten Bestand, oben Neubau; bei Kernkraft im «mit»-Szenario liegt Ersatzbau dazwischen.
+
+- **Bestand** behält die unveränderte Kategoriefläche: Grundton plus bestehendes Kategorienmuster. Die Heute-Diagramme zeigen damit exakt die heutige Optik, und «Bestand» ist in allen sechs Diagrammen dieselbe visuelle Referenz.
+- **Neubau** und **Ersatzbau** erscheinen in einem aufgehellten Ton derselben Kategoriefarbe und tragen je genau ein Teilbandmuster, das über alle Kategorien gleich ist: Neubau Kreuzdiagonalen, Ersatzbau grobe Punkte (14er-Raster, Strichfarbe dunkel, mind. 3:1 auf jeder Aufhellung, WCAG 1.4.11). Beide Muster sind von allen sechs Kategorienmustern (Linien und Punkte im 10er-Raster) verschieden.
+- **Aufhellung als feste Hex-Mischwerte** (55 % Weiss-Anteil), nicht als `fill-opacity`: Musterflächen sind opake Rects — Transparenz fadet auch die Motivlinien, und Kontraste wären gegen den Untergrund statt gegen die definierte Mischung zu rechnen. Werte: Kernkraft #8CC0DC, Thermisch #ECB78C, Laufwasserkraft #B3DDF5, Speicherwasserkraft #8CD3C0, Windkraft #CBCBCB, Photovoltaik #F8F3AA. Beschriftung auf Aufhellung immer dunkel (nachgerechnet über 8,8:1); Teilbandgrenzen wie Kategoriengrenzen als eigener Pfad mit TEXT_COLOR, 1,5 px.
+- **Warum nicht Ton allein:** NFR-004 verlangt für die Unterteilung ein nicht-farbiges Merkmal; Direktbeschriftung je Teilband scheitert an der Bandhöhe (26-px-Regel). **Warum nicht Schraffur über dem Kategorienmuster:** bei 320 px Breite (NFR-003) halbiert das Raster (10er auf 5 px, 14er auf 7 px), und zwei Liniensysteme im selben Band verschmelzen. Trade-off akzeptiert: Auf Neubau-Flächen fehlt das Kategorienmuster; die Kategorie bleibt dort über Farbton, feste Stackposition und Direktbeschriftung erkennbar (NFR-004 nennt Direktbeschriftung als gleichwertiges Mittel). FR-005 «Kodierung je Kategorie» ist damit: Farbton je Kategorie, Muster je Zustand.
+- **Legende:** LEGEND_ROWS rückt einheitlich für alle sechs Diagramme auf (516, 540, 564, 588); darunter eine volle Breite genutzte Teilband-Zeile (Textgrundlinie 610, Schwaben ab y 595) nur in den vier 2050-SVGs und nur mit vorkommenden Zuständen: Bestand (Neutralgrau #8C8C8C), Ersatzbau (#CBCBCB mit Punkten), Neubau (#CBCBCB mit Kreuz). Neutralgraue Beispielschwaben lehren die Kodierung, ohne eine Kategorie zu behaupten. viewBox bleibt 640×620: 610 plus Unterlängen bleibt unter 620, und die Schwaben kollidieren weder mit den x-Ticks (y 500) noch mit der Legende. Die Heute-SVGs erhalten keine Teilband-Zeile — der Bestand-Hinweis steht als Seitentext (FR-011).
+- SVG-Budget: rund 2 bis 4 kB mehr je 2050-SVG (Muster-Defs, Teilbandpfade, Legende) — bleibt im 10-25-kB-Rahmen (NFR-002).
+
+### Entscheidung: Investitionskosten als HTML-Zeile unter dem Diagramm, nicht im SVG
+
+Der Rand rechts der Plotfläche ist 24 px breit (PLOT_RIGHT 616 bis WIDTH 640) — «5'000–12'000» ist bei 20 px Schrift über 100 px breit. Eine Kostenspalte im Plot verengte die Fläche und kollidierte mit der Direktbeschriftung; Legende und Nettoimport-Streifen sind belegt, und die viewBox bleibt 640×620. FR-012 erlaubt «am oder neben jedem 2050-Diagramm»: Die Kostengrösse steht als HTML-Textzeile (`<p class="kosten">`) in der figcaption — echter Text statt SVG-Text für Screenreader und verlinkbar auf die Methodik.
+
+Regeln der Zeile (A-08):
+
+- Nur Kategorien mit Neubau > 0. Einheit einmal je Zeile: CHF/kW installierter Leistung, ohne Betriebs- und Kapitalkosten. Je Kategorie genau eine Grösse: der Satz der Szenario-Studie («ohne»: EP2050+ Technischer Bericht, Preisstand 2020; «mit»: Axpo Makroökonomische Analyse, Kostensätze 2025; wo Axpo keinen Satz druckt — Wasserkraft —, gilt der EP2050+-Satz, ebenfalls nur bei Neubau > 0).
+- Wo nur Anlagentyp-Spannen existieren, die Bandbreite als Annahme markiert: Photovoltaik «mit» 800–4'420 (Dach, Alpin, Freifläche); Speicherwasserkraft 1'616–6'338 (EP2050+ druckt Speicherkraftwerke und Pumpspeicher getrennt; der Zubau-Mix ist nicht publiziert; die Methodik nennt Nant de Drance rund 2'400 CHF/kW als realen Anker).
+- Kernkraft «mit»: 5'000–12'000 CHF/kW (ETH/PSI-Bandbreite), Anker 8'780 (Axpo), Hinweis auf beobachtete rund 12'000 CHF/kW in Europa und den USA, Link auf den Methodik-Anker; gilt für den gesamten Neubau inklusive Ersatzbau (Ersatzbau ist Neubau-Leistung, Glossar). Kernkraft «ohne» hat 2050 keine Anlagen und damit keine Kostenzeile.
+- Thermisch nennt den Anlagentyp in der Quellzeile (Gasturbine 755 im «ohne», CCGT 1'578 im «mit»).
+- Keine Totalsummen, keine Kostenurteile (Katalog «Nicht im Umfang»).
+- Methodik: neuer Unterabschnitt mit Anker id="investitionskosten" — Anlagenpark-2024-Quellen, Herleitungen nach A-07, Kostensätze mit Fundstellen und Preisständen.
+
+### Datenformat: zwei additive Blöcke je 2050-Datei, ein Hinweis je Heute-Datei (NFR-006)
+
+- `bestand_neubau` je Kategorie mit Split: `bestand_gw`, `neubau_gw`, nur Kernkraft «mit» zusätzlich `ersatzbau_gw`; `reihen` mit 24 Werten je vorhandenem Teilband; `herleitung` (Rechnung in Worten); `fundstellen` (dokument, abschnitt, fundstelle, zitat — Muster der Axpo-Transkription). Kategorien ohne Neubau stehen als Eintrag mit Null-Neubau-Reihe darin («alles Bestand», A-07) — der Fall ist Datenlage, kein Sondercode.
+- `investitionskosten` nur für Kategorien mit `neubau_gw > 0`: `chf_pro_kw` als `{"wert": …}` oder `{"von": …, "bis": …}` plus `quelle`, `fundstelle`, `preisstand`, optional `annahme`; nur Kernkraft zusätzlich `anker: {wert, quelle}` (Bandbreiten-Pflicht).
+- Validator: nur bekannte Kategorien; endliche, nicht-negative GW-Werte; `ersatzbau` nur bei Kernkraft; je Stunde bestand (+ ersatzbau) + neubau == Kategorieserie, exakt nach 1-MW-Rundung (das Prepare rundet ein Teilband und setzt das andere als Rest); `investitionskosten` nur mit Split-Eintrag und `neubau_gw > 0`.
+- Neue Rohdaten mit Fundstellen-Pflicht: `data/raw/anlagenpark_2024.csv` (kategorie, gw, quelle, fundstelle, zitat; Werte aus der Datenquellen-Sektion: IEA PVPS, BFE Statistik Sonnenenergie 8,2 GW PV, Lauf-/Speicher-Aufteilung aus der BFE-Elektrizitätsstatistik) und `data/raw/investitionskosten.csv` (szenario, kategorie, wert oder von/bis, quelle, fundstelle, preisstand, anmerkung — zeilenweise die Kostensatz-Tabelle des Katalogs). Der Fundstellen-Tabellenleser wird aus prepare_axpo in prepare_common verallgemeinert. Die Zuordnung der Tabelle-11-Kapazitätszeilen zu den Kategorien (fossile und gekoppelte Erzeugung zu Thermisch; Wasserkraft-Summe auf Lauf und Speicher) ist Teil der dokumentierten Herleitung mit Fundstelle.
+- Heute-Dateien: unverändert, plus standardisierter `meta.hinweise`-Eintrag (Konstante in prepare_common): «Alle Anlagen sind Bestand (Anlagenpark 2024); Neubau-Teilbänder zeigen nur die 2050-Diagramme.»
+
+### Pipeline: Split nach der Skalierung, Summen unverändert
+
+Die Skalierung (Form aus ZERO Basis, Niveau aus Axpo; Energieerhaltung: Tagesenergie == publizierter Halbjahreswert) bleibt unberührt. Der Split wird aus der fertigen Kategorieserie abgeleitet und ändert keine Kategoriesumme:
+
+- Nicht-Kernkraft: konstanter Kapazitätsanteil (A-07): bestand[h] = serie[h] × bestand_gw / (bestand_gw + neubau_gw); neubau[h] = serie[h] − bestand[h]. Beide Teilbänder folgen der Tagesform, der Bestandsanteil liegt unten.
+- Kernkraft «mit»: Ersatzbau 0,69 GW und Neubau 1,37 GW konstant über 24 Stunden, in beiden Szenariotagen; bestand[h] = serie[h] − 2,06 GW. Anker: Winter 4,12 GW Serie → 2,06 GW Bestand ≈ 9 TWh, plus 3 TWh Ersatzbau plus 6 TWh Neubau = 18 TWh (A-04 unverändert); Sommer 3,35 GW Serie → 1,29 GW Bestand.
+- Stapel-Invariante: Die obere Kante jeder Kategorie bleibt identisch — season_y_max, Netzverbrauch, Nettoimport und die bestehenden Energieerhaltungs-Tests bleiben gültig. Neu geprüft wird je Stunde: Teilbandsumme == Kategorieserie (Prepare und Validator). Der Stacked-Aufbau erhält keine neuen Reihen; die Teilbänder stapeln innerhalb des Kategorienschlitzes.
+
+### Seite und Texte (FR-007, NFR-007)
+
+- Kurerklärungen: höchstens zwei Sätze und 30 Wörter (rund 150–200 Zeichen), mindestens eine konkrete Zahl. Alt-Texte: höchstens 15 Wörter (rund 80–120 Zeichen), ebenfalls mit Zahl. NFR-007 nennt Wörter, nicht Zeichen — die Zeichenwerte sind Zielgrössen, die Tests zählen Wörter.
+- Pflichtwörter: Die einzigen Stichwort-Assertions der Kurerklärungs-Tests betreffen die Koexistenz-Figuren («AP1000», «bestehenden»); beide passen mit Zahl in 30 Wörtern — Wintertag-Beispiel mit 19 Wörtern: «Die Kernkraft liefert 4,1 GW Grundlast aus den bestehenden (verlängerten) Werken plus zwei AP1000-Blöcken; davon ersetzen 3 TWh Beznau.» Kein Pflichtwort fällt weg. Die Seiten-Tests ändern nur die Längenregel (60 → 30 Wörter) und ergänzen die alt-Regel (15 Wörter plus Zahl). Die Methodik-Stichwort-Tests bleiben unberührt (FR-009: Methodik bleibt ausführlich).
+- Die Zusammensetzung der Kernkraft erklärt nicht mehr allein der Kurerklärungstext (A-04): Teilband-Legende, alt-Text und Sektionsintro tragen sie; die Methodik führt die Rechnungen. Die Sektionsintros der beiden 2050-Abschnitte erhalten je einen Kodierungs-Satz (von NFR-007 nicht begrenzt, da sie keine Kurerklärungen sind).
+- Je 2050-Figur eine Kostenzeile (identisch je Szenario), je Heute-Figur der standardisierte Bestand-Hinweis. Die Abschnittsfolge nach A-05 bleibt.
+
+### Aufwand und Abfolge
+
+| Layer | Umfang |
+|---|---|
+| Rohdaten (zwei CSVs plus README-Doku) | M — rund 20 transkribierte Zeilen mit Fundstellen; alle Werte stehen im Katalog |
+| data_format (Validator) | S bis M — additive Blöcke, Summen- und Kreuzprüfungen |
+| prepare_ep2050, prepare_axpo | M je — Share-Regel bzw. Kernkraft-Dreiband, Kostenblock je Szenario |
+| prepare_swissgrid | S — eine Hinweis-Konstante |
+| svg_charts | M — Teilband-Stacking, Muster-Defs, Legende, Beschriftungsfarben |
+| Seite | M — sechs Kurerklärungen und sechs alt-Texte kürzen, vier Kostenzeilen, zwei Hinweise, Methodik-Absatz |
+| Tests | verteilt auf die drei Tickets — Synthetic-Fixtures (tmp_path), keine Shipped-Data-Assertions |
+
+Drei Tickets in linearer Abfolge: #7.1 Prepare und Daten (liefert den Vertrag: Schema und Split-Daten), #7.2 Generator und Legende (braucht #7.1), #7.3 Seite und Textkürzung (braucht die #7.1-Werte und die #7.2-SVGs für alt-Texte und Legenden-Hinweis).
 
 ## Offene Punkte (keine Anforderungsänderung)
 
