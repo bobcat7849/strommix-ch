@@ -7,11 +7,17 @@ from pathlib import Path
 
 import pytest
 
+from generators.prepare_common import BESTAND_HINWEIS
 from tests._page import INDEX, SECTION_IDS, STYLE, parse_index
 
 ROOT = Path(__file__).resolve().parents[1]
 
 _parse = parse_index
+
+
+def _sentence_count(text: str) -> int:
+    """Zählt Sätze an . ! ?; «4,1 GW» und «1'000» enden keinen Satz."""
+    return len([part for part in re.split(r"[.!?]+(?:\s+|$)", text) if part.strip()])
 
 
 def _chart_refs() -> list[str]:
@@ -114,7 +120,8 @@ def test_heute_kurzerklaerung_is_short_and_has_a_number() -> None:
     for figure in _heute_figures():
         text = _text(figure, "kurerklaerung").strip()
         assert text
-        assert len(text.split()) <= 60
+        assert len(text.split()) <= 30
+        assert _sentence_count(text) <= 2
         assert re.search(r"\d", text)
 
 
@@ -172,7 +179,8 @@ def test_zero_basis_kurzerklaerung_is_short_and_has_a_number() -> None:
     for figure in _zero_basis_figures():
         text = _text(figure, "kurerklaerung").strip()
         assert text
-        assert len(text.split()) <= 60
+        assert len(text.split()) <= 30
+        assert _sentence_count(text) <= 2
         assert re.search(r"\d", text)
 
 
@@ -228,10 +236,124 @@ def test_koexistenz_kurzerklaerung_is_short_and_names_nuclear_composition() -> N
     for figure in _koexistenz_figures():
         text = _text(figure, "kurerklaerung").strip()
         assert text
-        assert len(text.split()) <= 60
+        assert len(text.split()) <= 30
+        assert _sentence_count(text) <= 2
         assert re.search(r"\d", text)
         assert "AP1000" in text
         assert "bestehenden" in text
+
+
+def _kosten(figure: dict[str, object]) -> str:
+    return " ".join(_text(figure, "kosten").split())
+
+
+def test_alt_texts_are_within_15_words_and_carry_a_number() -> None:
+    figures = _parse().figures
+    assert len(figures) == 6
+    for figure in figures:
+        alt = str(figure["alt"]).strip()
+        assert alt
+        assert len(alt.split()) <= 15, (figure["src"], alt)
+        assert re.search(r"\d", alt), (figure["src"], alt)
+
+
+def test_2050_alt_texts_name_the_partial_band_coding() -> None:
+    for figure in [*_zero_basis_figures(), *_koexistenz_figures()]:
+        alt = str(figure["alt"])
+        assert "Bestand" in alt
+        assert "Neubau" in alt
+    for figure in _koexistenz_figures():
+        assert "Ersatzbau" in str(figure["alt"])
+
+
+def test_2050_figures_have_kosten_line() -> None:
+    scenarios = (
+        ("ohne-neue-kernkraftwerke", "Preisstand 2020"),
+        ("mit-neuen-kernkraftwerken", "Preisstand 2025"),
+    )
+    for section, preisstand in scenarios:
+        figures = [figure for figure in _parse().figures if figure.get("section") == section]
+        assert len(figures) == 2
+        for figure in figures:
+            text = _kosten(figure)
+            assert text
+            assert "CHF/kW" in text
+            assert preisstand in text
+
+
+def test_kosten_values_ohne_scenario() -> None:
+    text = " ".join(_kosten(figure) for figure in _zero_basis_figures())
+    for value in ("755 (Gasturbine)", "5'694", "1'616–6'338", "2'533", "1'525"):
+        assert value in text
+    assert "800–4'420" not in text
+    assert "5'000–12'000" not in text
+
+
+def test_kosten_values_mit_scenario() -> None:
+    text = " ".join(_kosten(figure) for figure in _koexistenz_figures())
+    for value in ("5'000–12'000", "8'780", "800–4'420", "2'327", "1'578 (CCGT)"):
+        assert value in text
+    assert "Europa und den USA" in text
+    assert "rund 12'000" in text
+    for figure in _koexistenz_figures():
+        links = figure["links"]
+        assert isinstance(links, list)
+        assert "#investitionskosten" in [str(link) for link in links]
+
+
+def test_kosten_line_scoped_by_scenario() -> None:
+    ohne = " ".join(_kosten(figure) for figure in _zero_basis_figures())
+    mit = " ".join(_kosten(figure) for figure in _koexistenz_figures())
+    assert "Kernkraft" not in ohne
+    assert "5'000–12'000" not in ohne
+    assert "8'780" not in ohne
+    assert "Kernkraft 5'000–12'000" in mit
+    for text in (ohne, mit):
+        assert "Mrd." not in text
+        for judgement in ("günstig", "teuer", "lohnt", "empfehlenswert"):
+            assert judgement not in text
+
+
+def test_heute_figures_have_no_kosten_line_but_bestand_hinweis() -> None:
+    for figure in _heute_figures():
+        caption = " ".join(_text(figure, "caption").split())
+        assert _kosten(figure) == ""
+        assert BESTAND_HINWEIS in caption
+
+
+def test_methodik_documents_investitionskosten() -> None:
+    parser = _parse()
+    assert "investitionskosten" in parser.ids
+    methodik = " ".join(" ".join(parser.section_text["methodik"]).split())
+    for keyword in (
+        "IEA PVPS",
+        "BFE-Statistik Sonnenenergie",
+        "8,2 GW",
+        "Kapazitätsanteil",
+        "0,69 GW",
+        "1,37 GW",
+        "2,06 GW",
+        "Nant de Drance",
+        "2'400 CHF/kW",
+        "Gasturbine 755",
+        "CCGT 1'578",
+        "ETH/PSI-Bandbreite",
+        "5'000–12'000",
+        "Preisstand 2020",
+        "Preisstand 2024",
+        "Preisstand 2025",
+    ):
+        assert keyword in methodik
+
+
+def test_2050_section_intros_name_the_coding() -> None:
+    parser = _parse()
+    ohne = " ".join(parser.section_intros["ohne-neue-kernkraftwerke"])
+    mit = " ".join(parser.section_intros["mit-neuen-kernkraftwerken"])
+    for intro in (ohne, mit):
+        assert "Bestand" in intro
+        assert "Neubau" in intro
+    assert "Ersatzbau" in mit
 
 
 def test_methodik_documents_axpo_recipe_and_caveat() -> None:
