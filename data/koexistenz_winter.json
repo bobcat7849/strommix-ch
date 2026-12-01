@@ -15,7 +15,7 @@
       "data/raw/axpo_koexistenz_2050.csv",
       "data/zero_basis_winter.json"
     ],
-    "herleitung": "Stufe-2-Rezept: normalisierte Stundenform je Kategorie aus dem ZERO-Basis-Szenariotag Winter (EP2050+), skaliert auf die Axpo-Halbjahresenergie der Erzeugung von 39.85 TWh (Winter: transkribiert ohne Importe; Sommer: aus den Winterwerten und Winteranteilen abgeleitet); Tagesenergie = Halbjahres-TWh × 1000 / 182 Tage. Kernkraft ist eine Kategorie (Bestand + neue Blöcke); ZERO Basis enthält keine Kernkraft-Form, deshalb dokumentierte Grundlast. Netzverbrauch aus ZERO Basis; Nettoimport = Verbrauch − Produktion je Stunde.",
+    "herleitung": "Stufe-2-Rezept: normalisierte Stundenform je Kategorie aus dem ZERO-Basis-Szenariotag Winter (EP2050+), skaliert auf die Axpo-Halbjahresenergie der Erzeugung von 48.85 TWh (Winter: transkribiert ohne Importe; Sommer: aus den Winterwerten und Winteranteilen abgeleitet); Tagesenergie = Halbjahres-TWh × 1000 / 182 Tage. Kernkraft: 9 TWh neue Blöcke (Synthese Folie 39) plus 9 TWh verlängerte bestehende Werke (Synthese Folie 42, Laufzeit 80 Jahre für Gösgen und Leibstadt, Beznau stillgelegt) = 18 TWh im Winter; abweichend vom publizierten Koexistenz-Balken (0 TWh Bestand) auf Nutzerentscheidung vom 2026-12-01. Eine Kategorie (A-04); ZERO Basis enthält keine Kernkraft-Form, deshalb dokumentierte Grundlast. Netzverbrauch aus ZERO Basis; Nettoimport = Verbrauch − Produktion je Stunde.",
     "fundstellen": [
       {
         "schluessel": "importe_winter_twh",
@@ -60,11 +60,11 @@
         "zitat": "Balken «Koexistenz» 2050, Segment Hydro: «16»; Aufteilung in Speicher- und Laufwasserkraft nach der Fachanalyse (Tabelle 3.1.3)."
       },
       {
-        "schluessel": "kern_bestand_winter_twh",
+        "schluessel": "kern_bestand_lzb_winter_twh",
         "dokument": "Axpo Energy Reports – Synthese (24. März 2026)",
         "abschnitt": "Szenarienanalyse",
-        "fundstelle": "Folie 39 «Stromerzeugung im Winterhalbjahr in TWh»",
-        "zitat": "Balken «Koexistenz» 2050 enthält kein Segment «Kernenergie Bestand»; die Legende führt die Kategorie, der Balken weist sie mit 0 TWh aus. Der Balken 2025 zeigt 12 TWh Bestand."
+        "fundstelle": "Folie 42 «Deep Dive: Langzeitbetrieb bestehender Kernkraftwerke»",
+        "zitat": "Abbildung «Erneuerbare + Gas mit Langzeitbetrieb», 2050, Segment Kernenergie Bestand: «9» TWh im Winterhalbjahr. Text: «Mit einem LZB von 80 Jahren der Kernkraftwerke Gösgen und Leibstadt wäre nur die Kompensation der Beznau-Produktion (3 TWh im Winter; Stilllegung ab 2033 bereits beschlossen) … notwendig.» Der publizierte Koexistenz-Balken 2050 (Folie 39) weist 0 TWh Bestand aus; dieser Wert ergänzt die Laufzeitverlängerung auf Nutzerentscheidung vom 2026-12-01."
       },
       {
         "schluessel": "kern_neu_winter_twh",
@@ -145,7 +145,7 @@
       }
     ],
     "kategorien_mapping": {
-      "Kernkraft": "Kernenergie Bestand (0 TWh) + Neue Kernenergie (9 TWh, zwei AP1000-Blöcke) = eine Kategorie (A-04)",
+      "Kernkraft": "Kernenergie Bestand LZB (9 TWh, Gösgen + Leibstadt) + Neue Kernenergie (9 TWh, zwei AP1000-Blöcke) = eine Kategorie (A-04)",
       "Thermisch": "Andere (4 TWh) + Neue Gaskraftwerke (1 TWh)",
       "Laufwasserkraft": "Laufwasserkraft (Hydro-Anteil 5.45 TWh Winter)",
       "Speicherwasserkraft": "Speicherwasserkraft (Hydro-Anteil 10.4 TWh)",
@@ -155,10 +155,10 @@
       "Nettoimport": "Netzverbrauch − Summe Produktion (positiv = Import)"
     },
     "hinweise": [
-      "Kernkraft: der publizierte Koexistenz-Balken 2050 enthält 9 TWh neue Kernenergie (zwei AP1000-Blöcke) und 0 TWh bestehende Werke; die Laufzeitverlängerung ist in der Synthese eine Voraussetzung, keine Menge im Balken.",
+      "Kernkraft: der publizierte Koexistenz-Balken 2050 enthält 9 TWh neue Kernenergie (zwei AP1000-Blöcke) und 0 TWh bestehende Werke. Auf Nutzerentscheidung vom 2026-12-01 ergänzen wir 9 TWh Laufzeitverlängerung der bestehenden Werke (Synthese Folie 42: Gösgen und Leibstadt, 80 Jahre; Beznau 2033 stillgelegt).",
       "Die Sommerwerte sind aus den publizierten Winterwerten und den Winteranteilen der Synthese abgeleitet; sie sind gerundete Rechnungen, keine zusätzlichen Stundenwerte.",
       "Szenarien aus verschiedenen Studien mit unterschiedlichen Annahmen, insbesondere beim Strombedarf (A-03); keine Vorhersage.",
-      "Der Netzverbrauch stammt aus ZERO Basis; deshalb weicht der berechnete Nettoimport leicht von Axpos publiziertem Winterwert ab (A-03)."
+      "Der Netzverbrauch stammt aus ZERO Basis; deshalb weicht der berechnete Nettoimport von Axpos publiziertem Winterwert ab (A-03). Der LZB-Zusatz senkt den Nettoimport um 9 TWh gegenüber dem publizierten Koexistenz-Balken."
     ],
     "kategorien": [
       "Kernkraft",
@@ -198,30 +198,30 @@
   ],
   "reihen": {
     "Kernkraft": [
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06,
-      2.06
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121,
+      4.121
     ],
     "Thermisch": [
       1.142,
@@ -380,30 +380,30 @@
       9.07
     ],
     "Nettoimport": [
-      1.317,
-      1.445,
-      1.564,
-      1.542,
-      1.105,
-      0.339,
-      -0.561,
-      -0.974,
-      -1.023,
-      -0.556,
-      0.864,
-      2.169,
-      3.001,
-      3.328,
-      3.204,
-      2.778,
-      1.674,
-      0.788,
-      0.078,
-      -0.039,
-      0.246,
-      0.684,
-      0.865,
-      1.29
+      -0.744,
+      -0.616,
+      -0.497,
+      -0.519,
+      -0.956,
+      -1.722,
+      -2.622,
+      -3.035,
+      -3.084,
+      -2.617,
+      -1.197,
+      0.108,
+      0.94,
+      1.267,
+      1.143,
+      0.717,
+      -0.387,
+      -1.273,
+      -1.983,
+      -2.1,
+      -1.815,
+      -1.377,
+      -1.196,
+      -0.771
     ]
   }
 }

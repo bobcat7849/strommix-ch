@@ -11,8 +11,10 @@ Eine einzige statische HTML-Seite mit sechs vorgefertigten SVG-Diagrammen: Refer
 ```text
 data/raw/…                 Rohdaten-Auszüge je Quelle (klein, committet)
 scripts/prepare_*.py       Rohdaten → data/*.json (Prepare-Skripte)
+generators/prepare_common.py  Gemeinsame Prepare-Bausteine (Fehler, Saisonfenster, Zahlparser)
 data/*.json                6 Diagramm-Datensätze, je mit Quelle, URL, Abrufdatum (NFR-006)
-scripts/validate_data.py   Schema- und Metaprüfung
+generators/data_format.py  Schema und Validator der Datendateien
+scripts/validate_data.py   CLI-Shim um generators/data_format.py
 generators/svg_charts.py   Diagramm-Logik (Python-stdlib, keine Abhängigkeiten)
 scripts/make_charts.py     CLI: data/*.json → assets/charts/*.svg (regeneriert immer alle)
 assets/charts/*.svg        6 committete Diagramme
@@ -78,7 +80,7 @@ Eine JSON-Datei pro Diagramm:
 - `stunden`: 0 bis 23.
 - `reihen`: je Kategorie, `Netzverbrauch` und `Nettoimport` — je 24 Werte in GW, gerundet auf 1 MW.
 
-`scripts/validate_data.py` prüft Pflichtmeta, 24 Werte je Reihe, feste Kategorienreihenfolge; Produktionswerte dürfen nicht negativ sein, Nettoimport darf es. Der Generator nimmt nur validierte Dateien. Committete Daten werden nur über das Validator-Urteil geprüft, nie Wert für Wert in Tests (DoR: keine Shipped-Data-Assertions).
+`generators/data_format.py` prüft Pflichtmeta, 24 Werte je Reihe, feste Kategorienreihenfolge; Produktionswerte dürfen nicht negativ sein, Nettoimport darf es. Der Generator nimmt nur validierte Dateien. Committete Daten werden nur über das Validator-Urteil geprüft, nie Wert für Wert in Tests (DoR: keine Shipped-Data-Assertions).
 
 Kategorien-Mapping je Quelle, dokumentiert je Datendatei und in der Methodik-Sektion: Swissgrid «thermische Erzeugung» → Thermisch; EP2050+ Gas/KVA/Biomasse → Thermisch; Pumpspeicher-Turbinieren → Speicherwasserkraft, Pumpstrom → Netzverbrauch (glossarykonform: «beides erscheint im Tagesverlauf»).
 

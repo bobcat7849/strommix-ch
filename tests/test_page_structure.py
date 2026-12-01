@@ -3,104 +3,15 @@
 from __future__ import annotations
 
 import re
-from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
 
+from tests._page import INDEX, SECTION_IDS, STYLE, parse_index
+
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = ROOT / "index.html"
-STYLE = ROOT / "assets" / "style.css"
 
-EXPECTED_SECTIONS = [
-    "einleitung",
-    "heute",
-    "ohne-neue-kernkraftwerke",
-    "mit-neuen-kernkraftwerken",
-    "methodik",
-    "impressum",
-]
-
-
-class PageParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.section_ids: list[str] = []
-        self.section_text: dict[str, list[str]] = {}
-        self.current_section: str | None = None
-        self.images: list[str] = []
-        self.figures: list[dict[str, object]] = []
-        self.current_figure: dict[str, object] | None = None
-        self.in_figcaption = False
-        self.paragraph_class = ""
-        self.resource_refs: list[tuple[str, str, str]] = []
-        self.scripts: list[dict[str, str | None]] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attributes = dict(attrs)
-        section_id = attributes.get("id")
-        if tag == "section" and section_id:
-            self.current_section = section_id
-            self.section_ids.append(section_id)
-            self.section_text.setdefault(section_id, [])
-        if tag == "figure":
-            self.current_figure = {
-                "section": self.current_section,
-                "src": "",
-                "alt": "",
-                "caption": [],
-                "kurerklaerung": [],
-                "links": [],
-            }
-            self.figures.append(self.current_figure)
-        if tag == "p":
-            self.paragraph_class = attributes.get("class") or ""
-        image_src = attributes.get("src")
-        if tag == "img" and image_src:
-            self.images.append(image_src)
-            if self.current_figure is not None:
-                self.current_figure["src"] = image_src
-                self.current_figure["alt"] = attributes.get("alt") or ""
-        if tag == "figcaption":
-            self.in_figcaption = True
-        if tag == "a" and self.current_figure is not None and attributes.get("href"):
-            links = self.current_figure["links"]
-            assert isinstance(links, list)
-            links.append(attributes["href"])
-        if tag == "script":
-            self.scripts.append(attributes)
-        for attribute in ("src", "href"):
-            value = attributes.get(attribute)
-            if value:
-                self.resource_refs.append((tag, attribute, value))
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "p":
-            self.paragraph_class = ""
-        if tag == "figcaption":
-            self.in_figcaption = False
-        if tag == "figure":
-            self.current_figure = None
-        if tag == "section":
-            self.current_section = None
-
-    def handle_data(self, data: str) -> None:
-        if self.current_section:
-            self.section_text[self.current_section].append(data)
-        if self.in_figcaption and self.current_figure is not None:
-            caption = self.current_figure["caption"]
-            assert isinstance(caption, list)
-            caption.append(data)
-            if "kurerklaerung" in self.paragraph_class:
-                kurerklaerung = self.current_figure["kurerklaerung"]
-                assert isinstance(kurerklaerung, list)
-                kurerklaerung.append(data)
-
-
-def _parse() -> PageParser:
-    parser = PageParser()
-    parser.feed(INDEX.read_text(encoding="utf-8"))
-    return parser
+_parse = parse_index
 
 
 def _chart_refs() -> list[str]:
@@ -108,7 +19,7 @@ def _chart_refs() -> list[str]:
 
 
 def test_section_sequence_is_fixed() -> None:
-    assert _parse().section_ids == EXPECTED_SECTIONS
+    assert _parse().section_ids == SECTION_IDS
 
 
 def test_introduction_is_present() -> None:
@@ -335,6 +246,10 @@ def test_methodik_documents_axpo_recipe_and_caveat() -> None:
         "digitisiert",
         "ETH/PSI",
         "verschiedener Studien mit unterschiedlichen Annahmen",
+        "Laufzeitverlängerung",
+        "Gösgen",
+        "Leibstadt",
+        "Nutzerentscheidung vom 2026-12-01",
     ):
         assert keyword in methodik
 

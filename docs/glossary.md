@@ -19,6 +19,7 @@ Begriffe der Website «Strommix Schweiz: heute vs. 2050». Anforderungen, Use Ca
 | Biomasse | Strom aus organischen Stoffen wie Holz, Biogas und Hofdünger; je nach Quelle einschliesslich Kehricht (siehe KVA). | |
 | KVA | Kehrichtverbrennungsanlage: verbrennt Abfälle und erzeugt dabei Strom (Wärme-Kraft-Kopplung); heute der grösste Teil der thermischen Produktion. | Müllheizkraftwerk |
 | Gaskraftwerk | Thermisches Kraftwerk auf Gasbasis; in den 2050-Szenarien flexible Ergänzung, vor allem im Winter. | |
+| Thermisch | Aggregierte Diagrammkategorie für Strom aus thermischen Kraftwerken: heute die übrige thermische Erzeugung von energy-charts, vor allem Kehrichtverbrennung und Gaskraftwerke; in den 2050-Szenarien Biomasse, Sonstige und neue Gaskraftwerke (docs/design.md). | |
 | Netzverbrauch | Die von Swissgrid ausgewiesene verbrauchte Energie: Endverbrauch plus Pumpstrom plus Kraftwerkseigenbedarf plus Netzverluste. Grösse der «heute»-Diagramme. | |
 | Endverbrauch | Strom, den die Endverbraucher beziehen, ohne Pumpstrom, Eigenbedarf und Netzverluste; Grösse der BFE-Statistik. | |
 | Nettoimport | Importe minus Exporte über die Landesgrenze; im Winter typischerweise positiv (Importüberschuss). | |

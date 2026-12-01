@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import csv
 import json
-import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,7 +20,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.validate_data import CATEGORIES, validate  # noqa: E402
+from generators.data_format import CATEGORIES, validate  # noqa: E402
+from generators.prepare_common import (  # noqa: E402
+    ROUND_DIGITS,
+    SEASON_WINDOWS,
+    SEASONS,
+    PrepareError,
+    hours,
+    number,
+)
 
 TRANSCRIPTION = ROOT / "data" / "raw" / "axpo_koexistenz_2050.csv"
 DATA_DIR = ROOT / "data"
@@ -54,14 +61,9 @@ FIELDS = (
     "zitat",
 )
 CITATION_FIELDS = ("dokument", "abschnitt", "fundstelle", "zitat")
-HOURS = tuple(range(24))
-SEASONS = ("sommer", "winter")
+HOURS = hours()
 SEASON_DAYS = {"sommer": 183, "winter": 182}
 SEASON_LABEL = {"sommer": "Sommer", "winter": "Winter"}
-SEASON_WINDOWS = {
-    "sommer": "1. April bis 30. September 2050",
-    "winter": "1. Januar bis 31. März und 1. Oktober bis 31. Dezember 2050",
-}
 
 REQUIRED_KEYS = (
     "importe_winter_twh",
@@ -72,7 +74,7 @@ REQUIRED_KEYS = (
     "wind_winter_twh",
     "pv_winter_twh",
     "hydro_winter_twh",
-    "kern_bestand_winter_twh",
+    "kern_bestand_lzb_winter_twh",
     "kern_neu_winter_twh",
     "hydro_speicher_winter_twh",
     "hydro_lauf_winter_twh",
@@ -83,12 +85,6 @@ REQUIRED_KEYS = (
     "anteil_pv_winter",
     "total_winter_twh",
 )
-
-ROUND_DIGITS = 3  # 1 MW
-
-
-class PrepareError(ValueError):
-    """Ungueltige Transkription oder unbrauchbare ZERO-Basis-Form."""
 
 
 @dataclass(frozen=True)
@@ -101,18 +97,6 @@ class Entry:
     abschnitt: str
     fundstelle: str
     zitat: str
-
-
-def _number(text: str, *, field: str, line: int) -> float:
-    try:
-        value = float(text)
-    except (TypeError, ValueError) as exc:
-        raise PrepareError(f"Zeile {line}: {field} ist keine Zahl: {text!r}") from exc
-    if not math.isfinite(value):
-        raise PrepareError(f"Zeile {line}: {field} ist nicht endlich.")
-    if value < 0:
-        raise PrepareError(f"Zeile {line}: {field} darf nicht negativ sein.")
-    return value
 
 
 def load_transcription(path: Path | str = TRANSCRIPTION) -> dict[str, Entry]:
@@ -134,7 +118,7 @@ def load_transcription(path: Path | str = TRANSCRIPTION) -> dict[str, Entry]:
                     raise PrepareError(
                         f"Zeile {line} ({key}): Fundstelle fehlt ({', '.join(missing)})."
                     )
-                value = _number(raw.get("wert") or "", field="wert", line=line)
+                value = number(raw.get("wert"), field="wert", line=line)
                 entries[key] = Entry(
                     schluessel=key,
                     wert=value,
@@ -172,8 +156,9 @@ def check_transcription(entries: dict[str, Entry]) -> None:
             f"{hydro_sum:.2f} statt {_value(entries, 'hydro_winter_twh'):.2f} TWh."
         )
 
+    kern_bestand_lzb = _value(entries, "kern_bestand_lzb_winter_twh")
     domestic = (
-        _value(entries, "kern_bestand_winter_twh")
+        kern_bestand_lzb
         + _value(entries, "kern_neu_winter_twh")
         + _value(entries, "andere_winter_twh")
         + _value(entries, "gas_neu_winter_twh")
@@ -182,11 +167,14 @@ def check_transcription(entries: dict[str, Entry]) -> None:
         + _value(entries, "wind_winter_twh")
         + _value(entries, "pv_winter_twh")
     )
-    supply = domestic + _value(entries, "importe_winter_twh")
-    if abs(supply - _value(entries, "total_winter_twh")) > 0.25:
+    # Der publizierte Koexistenz-Balken (Folie 39) enthält 0 TWh Bestand. Die
+    # Laufzeitverlängerung (Folie 42) kommt auf Nutzerentscheidung dazu; deshalb
+    # wird die gedruckte Gesamtsaeule ohne den LZB-Zusatz geprueft.
+    supply_base = domestic - kern_bestand_lzb + _value(entries, "importe_winter_twh")
+    if abs(supply_base - _value(entries, "total_winter_twh")) > 0.25:
         raise PrepareError(
-            "Winterbilanz passt nicht zur gedruckten Gesamtsaeule: "
-            f"{supply:.2f} statt {_value(entries, 'total_winter_twh'):.2f} TWh."
+            "Winterbilanz ohne LZB passt nicht zur gedruckten Gesamtsaeule: "
+            f"{supply_base:.2f} statt {_value(entries, 'total_winter_twh'):.2f} TWh."
         )
 
     if _value(entries, "hydro_lauf_jahr_twh") <= _value(entries, "hydro_lauf_winter_twh"):
@@ -203,7 +191,7 @@ def season_days(zero_payload: dict[str, Any], season: str) -> int:
 
 def target_energies(entries: dict[str, Entry], season: str) -> dict[str, float]:
     """Halbjahres-Energie je Kategorie in TWh aus den Axpo-Werten."""
-    kern_winter = _value(entries, "kern_bestand_winter_twh") + _value(
+    kern_winter = _value(entries, "kern_bestand_lzb_winter_twh") + _value(
         entries, "kern_neu_winter_twh"
     )
     if season == "winter":
@@ -321,16 +309,20 @@ def build_dataset(
                 f"{sum(energies.values()):.2f} TWh (Winter: transkribiert ohne "
                 "Importe; Sommer: aus den Winterwerten und Winteranteilen "
                 f"abgeleitet); Tagesenergie = Halbjahres-TWh × 1000 / {days} Tage. "
-                "Kernkraft ist eine Kategorie (Bestand + neue Blöcke); ZERO Basis "
-                "enthält keine Kernkraft-Form, deshalb dokumentierte Grundlast. "
-                "Netzverbrauch aus ZERO Basis; Nettoimport = Verbrauch − Produktion "
-                "je Stunde."
+                "Kernkraft: 9 TWh neue Blöcke (Synthese Folie 39) plus 9 TWh "
+                "verlängerte bestehende Werke (Synthese Folie 42, Laufzeit 80 Jahre "
+                "für Gösgen und Leibstadt, Beznau stillgelegt) = 18 TWh im Winter; "
+                "abweichend vom publizierten Koexistenz-Balken (0 TWh Bestand) auf "
+                "Nutzerentscheidung vom 2026-12-01. Eine Kategorie (A-04); ZERO "
+                "Basis enthält keine Kernkraft-Form, deshalb dokumentierte "
+                "Grundlast. Netzverbrauch aus ZERO Basis; Nettoimport = Verbrauch − "
+                "Produktion je Stunde."
             ),
             "fundstellen": fundstellen,
             "kategorien_mapping": {
                 "Kernkraft": (
-                    "Kernenergie Bestand (0 TWh) + Neue Kernenergie (9 TWh, zwei "
-                    "AP1000-Blöcke) = eine Kategorie (A-04)"
+                    "Kernenergie Bestand LZB (9 TWh, Gösgen + Leibstadt) + Neue "
+                    "Kernenergie (9 TWh, zwei AP1000-Blöcke) = eine Kategorie (A-04)"
                 ),
                 "Thermisch": "Andere (4 TWh) + Neue Gaskraftwerke (1 TWh)",
                 "Laufwasserkraft": "Laufwasserkraft (Hydro-Anteil 5.45 TWh Winter)",
@@ -342,17 +334,19 @@ def build_dataset(
             },
             "hinweise": [
                 "Kernkraft: der publizierte Koexistenz-Balken 2050 enthält 9 TWh "
-                "neue Kernenergie (zwei AP1000-Blöcke) und 0 TWh bestehende Werke; "
-                "die Laufzeitverlängerung ist in der Synthese eine Voraussetzung, "
-                "keine Menge im Balken.",
+                "neue Kernenergie (zwei AP1000-Blöcke) und 0 TWh bestehende Werke. "
+                "Auf Nutzerentscheidung vom 2026-12-01 ergänzen wir 9 TWh "
+                "Laufzeitverlängerung der bestehenden Werke (Synthese Folie 42: "
+                "Gösgen und Leibstadt, 80 Jahre; Beznau 2033 stillgelegt).",
                 "Die Sommerwerte sind aus den publizierten Winterwerten und den "
                 "Winteranteilen der Synthese abgeleitet; sie sind gerundete "
                 "Rechnungen, keine zusätzlichen Stundenwerte.",
                 "Szenarien aus verschiedenen Studien mit unterschiedlichen "
                 "Annahmen, insbesondere beim Strombedarf (A-03); keine Vorhersage.",
                 "Der Netzverbrauch stammt aus ZERO Basis; deshalb weicht der "
-                "berechnete Nettoimport leicht von Axpos publiziertem Winterwert ab "
-                "(A-03).",
+                "berechnete Nettoimport von Axpos publiziertem Winterwert ab "
+                "(A-03). Der LZB-Zusatz senkt den Nettoimport um 9 TWh gegenüber "
+                "dem publizierten Koexistenz-Balken.",
             ],
             "kategorien": list(CATEGORIES),
             "einheit": "GW",

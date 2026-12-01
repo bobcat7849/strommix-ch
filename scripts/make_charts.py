@@ -2,7 +2,7 @@
 
 Die Jahreszeit steht im Dateinamen (``*_sommer.json`` / ``*_winter.json``).
 Alle Diagramme einer Jahreszeit teilen sich das y-Maximum (FR-005). Der
-Generator nimmt nur Dateien, die ``scripts.validate_data`` akzeptiert.
+Generator nimmt nur Dateien, die ``generators.data_format`` akzeptiert.
 """
 
 from __future__ import annotations
@@ -14,8 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from generators import svg_charts  # noqa: E402
-from scripts import validate_data  # noqa: E402
+from generators import data_format, svg_charts  # noqa: E402
 
 DATA_DIR = ROOT / "data"
 OUT_DIR = ROOT / "assets" / "charts"
@@ -38,7 +37,7 @@ def main(argv: list[str] | None = None, *, out_dir: Path | None = None) -> int:
     datasets: dict[str, list[tuple[Path, dict]]] = {}
     ok = True
     for path in paths:
-        errors = validate_data.validate_file(path)
+        errors = data_format.validate_file(path)
         for error in errors:
             print(f"{path}: {error}", file=sys.stderr)
         if errors:
@@ -50,7 +49,7 @@ def main(argv: list[str] | None = None, *, out_dir: Path | None = None) -> int:
             print(exc, file=sys.stderr)
             ok = False
             continue
-        datasets.setdefault(season, []).append((path, validate_data.load(path)))
+        datasets.setdefault(season, []).append((path, data_format.load(path)))
 
     if not ok:
         return 1

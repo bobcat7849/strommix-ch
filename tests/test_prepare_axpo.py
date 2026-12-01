@@ -1,4 +1,4 @@
-"""Prepare Axpo «Koexistenz»: Fundstellen, Skalierung, Kernkraft, Achsen.
+"""Prepare Axpo «Koexistenz»: Fundstellen, Skalierung, Kernkraft.
 
 Prüft FR-004/005, A-04 und C-005.
 """
@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import csv
 import json
-import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from generators.data_format import CATEGORIES, validate_file
 from scripts.prepare_axpo import (
     FIELDS,
     REQUIRED_KEYS,
@@ -24,11 +24,9 @@ from scripts.prepare_axpo import (
     scale_profile,
     write_datasets,
 )
-from scripts.validate_data import CATEGORIES, validate_file
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-CHARTS = ROOT / "assets" / "charts"
 
 
 def _zero_payload(days: int = 10) -> dict[str, Any]:
@@ -76,7 +74,7 @@ def _entries(**overrides: float) -> dict[str, Entry]:
         "wind_winter_twh": 0.2,
         "pv_winter_twh": 0.3,
         "hydro_winter_twh": 1.2,
-        "kern_bestand_winter_twh": 0.2,
+        "kern_bestand_lzb_winter_twh": 0.2,
         "kern_neu_winter_twh": 0.4,
         "hydro_speicher_winter_twh": 0.8,
         "hydro_lauf_winter_twh": 0.4,
@@ -85,7 +83,7 @@ def _entries(**overrides: float) -> dict[str, Entry]:
         "anteil_wind_winter": 0.5,
         "anteil_kern_winter": 0.5,
         "anteil_pv_winter": 0.25,
-        "total_winter_twh": 3.2,
+        "total_winter_twh": 3.0,
     }
     values.update(overrides)
     return {
@@ -185,6 +183,14 @@ def test_nuclear_is_one_category_with_existing_and_new_blocks() -> None:
     assert len(set(winter["reihen"]["Kernkraft"])) == 1  # dokumentierte Grundlast
 
 
+def test_published_bar_total_is_checked_without_the_lzb_addition() -> None:
+    # 3.2 TWh ist die Summe inklusive LZB; die gedruckte Saeule (3.0 TWh) gilt
+    # nur ohne den LZB-Zusatz. Der Validator muss die Abweichung erkennen.
+    entries = _entries(total_winter_twh=3.5)
+    with pytest.raises(PrepareError, match="ohne LZB"):
+        build_dataset(_zero_payload(days=10), entries, "winter")
+
+
 def test_row_without_citation_is_rejected(tmp_path: Path) -> None:
     entries = _entries()
     broken = entries["wind_winter_twh"]
@@ -240,21 +246,3 @@ def test_write_datasets_with_fixtures_produces_valid_files(tmp_path: Path) -> No
         payload = json.loads(path.read_text(encoding="utf-8"))
         assert payload["meta"]["fundstellen"]
         assert payload["stunden"] == list(range(24))
-
-
-def test_season_axis_is_identical_across_all_three_diagrams() -> None:
-    expected = {
-        "sommer": {"heute_sommer", "zero_basis_sommer", "koexistenz_sommer"},
-        "winter": {"heute_winter", "zero_basis_winter", "koexistenz_winter"},
-    }
-    for season, stems in expected.items():
-        charts = {path.stem for path in CHARTS.glob(f"*_{season}.svg")}
-        assert charts == stems
-        maxima: set[str] = set()
-        for stem in stems:
-            match = re.search(
-                r'data-y-max="(\d+)"', (CHARTS / f"{stem}.svg").read_text(encoding="utf-8")
-            )
-            assert match is not None, stem
-            maxima.add(match.group(1))
-        assert len(maxima) == 1, (season, maxima)

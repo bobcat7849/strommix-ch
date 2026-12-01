@@ -16,7 +16,9 @@ des `main`-Branches aus; `.nojekyll` schaltet die Jekyll-Verarbeitung ab.
 | `data/*.json` | sechs Datendateien mit Quelle, URL und Abrufdatum |
 | `data/raw/` | committete Rohdaten-Auszüge mit Herleitung |
 | `scripts/prepare_*.py` | Rohdaten → `data/*.json` |
-| `scripts/validate_data.py` | Schema- und Metaprüfung |
+| `generators/prepare_common.py` | gemeinsame Prepare-Bausteine |
+| `generators/data_format.py` | Schema und Validator der Datendateien |
+| `scripts/validate_data.py` | CLI-Aufruf des Validators |
 | `generators/svg_charts.py` | Diagramm-Logik |
 | `scripts/make_charts.py` | `data/*.json` → `assets/charts/*.svg` |
 | `tests/` | pytest-Suiten |

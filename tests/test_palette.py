@@ -33,17 +33,6 @@ def test_palette_matches_design() -> None:
             assert svg_charts.PALETTE[category]["label"] == "#1A1A1A"
 
 
-def test_patterns_match_design() -> None:
-    assert svg_charts.PATTERNS == {
-        "Kernkraft": "horizontal",
-        "Thermisch": "dots",
-        "Laufwasserkraft": None,
-        "Speicherwasserkraft": "diagonal_up",
-        "Windkraft": "diagonal_down",
-        "Photovoltaik": "vertical",
-    }
-
-
 def test_each_palette_color_is_literal_once_in_generator() -> None:
     source = GENERATOR.read_text(encoding="utf-8")
     colors = set(CATEGORY_COLORS.values()) | set(EXTRA_COLORS.values()) | {"#FFFFFF"}

@@ -34,11 +34,19 @@ Winterhalbjahr, Total 46 TWh:
 Die Aufteilung von Hydro in Speicher- und Laufwasserkraft stammt aus der
 Fachanalyse: Speicherwasserkraft 10.4 TWh Winter (Tabelle 3.1.3),
 Laufwasserkraft 5.45 TWh Winter (Tabelle 3.1.3); die Summe 15.85 TWh rundet auf
-die gedruckten 16 TWh. Die Kernkraft bleibt eine Kategorie (A-04): Bestand 0 +
-neu 9 TWh. Der publizierte Koexistenz-Balken 2050 enthält keine verlängerten
-bestehenden Blöcke; die Fachanalyse modelliert 2.2 GW Kernkraft, das sind die
-zwei AP1000-Blöcke (2 × 1.1 GW). Die Synthese nennt die Laufzeitverlängerung
-als politische Voraussetzung, nicht als Menge im Balken.
+die gedruckten 16 TWh.
+
+Die Kernkraft bleibt eine Kategorie (A-04). Der publizierte Koexistenz-Balken
+2050 enthält 9 TWh neue Kernenergie (zwei AP1000-Blöcke) und 0 TWh bestehende
+Werke. Auf Nutzerentscheidung vom 2026-12-01 ergänzen wir die
+Laufzeitverlängerung der bestehenden Werke: Synthese Folie 42, Abbildung
+«Erneuerbare + Gas mit Langzeitbetrieb», weist für 2050 9 TWh Kernenergie
+Bestand im Winterhalbjahr aus; der Text nennt 80 Jahre Laufzeit für Gösgen und
+Leibstadt und die Stilllegung von Beznau ab 2033. Damit ergibt sich Kernkraft
+2050 = 9 TWh Bestand + 9 TWh neu = 18 TWh im Winter. Die Fachanalyse modelliert
+2.2 GW neue Kernkraft, das sind die zwei AP1000-Blöcke (2 × 1.1 GW). Die
+Ergänzung weicht bewusst vom publizierten Koexistenz-Balken ab; die
+Basis-Summe von 46 TWh wird im Prepare-Skript ohne den LZB-Zusatz geprüft.
 
 ## Herleitung der Sommerwerte
 
@@ -50,7 +58,7 @@ Jahresanteilen im Winterhalbjahr (Synthese, Folie 16):
 
 | Kategorie | Winter TWh | Winteranteil | Jahr TWh | Sommer TWh |
 |---|---:|---:|---:|---:|
-| Kernkraft | 9 | 55 % | 16.36 | 7.36 |
+| Kernkraft (9 LZB + 9 neu) | 18 | 55 % | 32.73 | 14.73 |
 | Windkraft | 3 | 66 % | 4.55 | 1.55 |
 | Photovoltaik | 7 | 27 % | 25.93 | 18.93 |
 | Speicherwasserkraft | 10.4 | beide Halbjahre ~10 TWh | — | 10.4 |
@@ -76,6 +84,9 @@ Der Szenariotag entsteht je Jahreszeit so:
   Strombedarf (A-03). Die Diagramme sind keine Vorhersage.
 - Die Werte sind gerundete publizierte Grössen; die Aufteilung Hydro und die
   Sommerwerte sind dokumentierte Rechnungen, keine zusätzlichen Messwerte.
+- Die Laufzeitverlängerung (9 TWh Winter) ist eine Nutzerentscheidung vom
+  2026-12-01, nicht der publizierte Koexistenz-Balken (dort 0 TWh Bestand). Die
+  Fundstelle ist Synthese Folie 42; die Basis-Summe 46 TWh bleibt ohne LZB.
 - Das ETH/PSI-White Paper (29.06.2026) ordnet die Bandbreiten neutral ein.
 
 ## Reproduktion

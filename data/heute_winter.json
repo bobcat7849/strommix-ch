@@ -10,6 +10,16 @@
       "Nettoimport = Import - Export; negative Werte bedeuten Exportüberschuss.",
       "Pumpspeicher: Turbinieren zählt zu Speicherwasserkraft; Pumpstrom ist im Netzverbrauch enthalten."
     ],
+    "kategorien_mapping": {
+      "Kernkraft": "nuclear",
+      "Thermisch": "others (übrige thermische Erzeugung, vor allem KVA und Gaskraftwerke)",
+      "Laufwasserkraft": "hydro_run_of_river",
+      "Speicherwasserkraft": "hydro_water_reservoir + hydro_pumped_storage (Turbinieren)",
+      "Windkraft": "wind_onshore",
+      "Photovoltaik": "solar (Erwartungswerte)",
+      "Netzverbrauch": "Swissgrid Energieübersicht, Verbrauch",
+      "Nettoimport": "Swissgrid Energieübersicht, Import − Export"
+    },
     "kategorien": [
       "Kernkraft",
       "Thermisch",

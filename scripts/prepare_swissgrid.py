@@ -30,9 +30,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.validate_data import CATEGORIES, validate  # noqa: E402
+from generators.data_format import CATEGORIES, validate  # noqa: E402
+from generators.prepare_common import PrepareError  # noqa: E402
 
 ABRUF_DATUM = "2026-11-30"
+
+SWISSGRID_FIELDS = ("Zeitstempel", "Verbrauch_kWh", "Import_kWh", "Export_kWh")
 
 SWISSGRID_URL = (
     "https://www.swissgrid.ch/dam/jcr:4d4ca899-395d-4d3d-9958-5ace16ecbfbf/"
@@ -66,6 +69,17 @@ EC_TO_CATEGORY = {
     "solar": "Photovoltaik",
 }
 
+KATEGORIEN_MAPPING = {
+    "Kernkraft": "nuclear",
+    "Thermisch": "others (übrige thermische Erzeugung, vor allem KVA und Gaskraftwerke)",
+    "Laufwasserkraft": "hydro_run_of_river",
+    "Speicherwasserkraft": "hydro_water_reservoir + hydro_pumped_storage (Turbinieren)",
+    "Windkraft": "wind_onshore",
+    "Photovoltaik": "solar (Erwartungswerte)",
+    "Netzverbrauch": "Swissgrid Energieübersicht, Verbrauch",
+    "Nettoimport": "Swissgrid Energieübersicht, Import − Export",
+}
+
 PV_HINWEIS = (
     "Photovoltaik: Erwartungswerte (Modellschätzung für dezentrale Anlagen), keine Messwerte."
 )
@@ -91,53 +105,84 @@ def split_pumped_storage(value_mw: float) -> tuple[float, float]:
 
 def load_swissgrid(path: Path | str, day: date) -> dict[str, list[float]]:
     """Liest den Viertelstunden-Auszug und mittelt ihn je Stunde in MW."""
+    name = Path(path).name
     buckets: dict[str, list[list[float]]] = {
         "verbrauch": [[] for _ in range(24)],
         "import": [[] for _ in range(24)],
         "export": [[] for _ in range(24)],
     }
-    with Path(path).open(encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle, delimiter=";")
-        for row in reader:
-            end = datetime.strptime(row["Zeitstempel"], "%d.%m.%Y %H:%M")
-            start = end - timedelta(minutes=15)
-            if start.date() != day:
-                continue
-            hour = start.hour
-            buckets["verbrauch"][hour].append(float(row["Verbrauch_kWh"]))
-            buckets["import"][hour].append(float(row["Import_kWh"]))
-            buckets["export"][hour].append(float(row["Export_kWh"]))
+    try:
+        with Path(path).open(encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle, delimiter=";")
+            if reader.fieldnames is None or tuple(reader.fieldnames) != SWISSGRID_FIELDS:
+                raise PrepareError(
+                    f"{name}: Kopfzeile passt nicht: erwartet " + ", ".join(SWISSGRID_FIELDS) + "."
+                )
+            for line, row in enumerate(reader, start=2):
+                try:
+                    end = datetime.strptime(row["Zeitstempel"] or "", "%d.%m.%Y %H:%M")
+                    verbrauch = float(row["Verbrauch_kWh"] or "")
+                    import_kwh = float(row["Import_kWh"] or "")
+                    export_kwh = float(row["Export_kWh"] or "")
+                except ValueError as exc:
+                    raise PrepareError(
+                        f"{name}: Zeile {line}: Zeitstempel oder Wert ungueltig."
+                    ) from exc
+                start = end - timedelta(minutes=15)
+                if start.date() != day:
+                    continue
+                hour = start.hour
+                buckets["verbrauch"][hour].append(verbrauch)
+                buckets["import"][hour].append(import_kwh)
+                buckets["export"][hour].append(export_kwh)
+    except OSError as exc:
+        raise PrepareError(f"{name}: {exc}") from exc
 
     result: dict[str, list[float]] = {}
-    for name, hours in buckets.items():
+    for series, quarters_by_hour in buckets.items():
         values: list[float] = []
-        for hour, quarters in enumerate(hours):
+        for hour, quarters in enumerate(quarters_by_hour):
             if len(quarters) != 4:
-                raise ValueError(
-                    f"{Path(path).name}: Stunde {hour} hat {len(quarters)} "
-                    "Viertelstundenwerte statt 4."
+                raise PrepareError(
+                    f"{name}: Stunde {hour} hat {len(quarters)} Viertelstundenwerte statt 4."
                 )
             # Summe der vier kWh-Werte einer Stunde / 1000 = mittlere MW.
             values.append(sum(quarters) / 1000.0)
-        result[name] = values
+        result[series] = values
     return result
 
 
 def load_energy_charts(path: Path | str, day: date) -> dict[str, list[float]]:
     """Liest die Stundenwerte der Produktionsreihen in MW."""
-    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    name = Path(path).name
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PrepareError(f"{name}: {exc}") from exc
+
     values: dict[str, list[float | None]] = {series: [None] * 24 for series in EC_SERIES}
-    for row in payload["data"]:
-        timestamp = datetime.fromisoformat(row["timestamp"])
+    for entry, row in enumerate(payload["data"], start=1):
+        try:
+            timestamp = datetime.fromisoformat(row["timestamp"])
+        except (TypeError, ValueError) as exc:
+            raise PrepareError(f"{name}: Eintrag {entry}: Zeitstempel ungueltig.") from exc
         if timestamp.date() != day:
             continue
         for series in EC_SERIES:
-            values[series][timestamp.hour] = float(row["values"][series])
+            raw = row["values"].get(series)
+            if raw is None:
+                raise PrepareError(f"{name}: Eintrag {entry}, Reihe {series}: Wert fehlt.")
+            try:
+                values[series][timestamp.hour] = float(raw)
+            except (TypeError, ValueError) as exc:
+                raise PrepareError(
+                    f"{name}: Eintrag {entry}, Reihe {series}: keine Zahl: {raw!r}"
+                ) from exc
 
     result: dict[str, list[float]] = {}
     for series, hours in values.items():
         if any(value is None for value in hours):
-            raise ValueError(f"{Path(path).name}: Reihe {series} hat keine 24 Stundenwerte.")
+            raise PrepareError(f"{name}: Reihe {series} hat keine 24 Stundenwerte.")
         result[series] = [float(value) for value in hours if value is not None]
     return result
 
@@ -182,6 +227,7 @@ def prepare_day(
             "referenztag": referenztag.isoformat(),
             "herleitung": herleitung,
             "hinweise": hinweise,
+            "kategorien_mapping": dict(KATEGORIEN_MAPPING),
             "kategorien": list(CATEGORIES),
             "einheit": "GW",
         },
@@ -191,7 +237,7 @@ def prepare_day(
 
     errors = validate(payload)
     if errors:
-        raise ValueError("; ".join(errors))
+        raise PrepareError("; ".join(errors))
     return payload
 
 
@@ -233,28 +279,32 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    for season in seasons:
-        day_text = REFERENZTAGE[season]
-        day = date.fromisoformat(day_text)
-        payload = prepare_day(
-            raw_dir / f"swissgrid_heute_{season}.csv",
-            raw_dir / f"energy_charts_heute_{season}.json",
-            referenztag=day,
-            quelle=(
-                "Swissgrid Energieübersicht Schweiz (Netzverbrauch, Import, "
-                "Export); energy-charts.info (Produktion nach Erzeugungsart)"
-            ),
-            quell_url=_quell_url(season),
-            abrufdatum=args.abrufdatum,
-            herleitung=_herleitung(season, day_text),
-            hinweise=[PV_HINWEIS, NETTOIMPORT_HINWEIS, PUMP_HINWEIS],
-        )
-        target = out_dir / f"heute_{season}.json"
-        target.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        print(target)
+    try:
+        for season in seasons:
+            day_text = REFERENZTAGE[season]
+            day = date.fromisoformat(day_text)
+            payload = prepare_day(
+                raw_dir / f"swissgrid_heute_{season}.csv",
+                raw_dir / f"energy_charts_heute_{season}.json",
+                referenztag=day,
+                quelle=(
+                    "Swissgrid Energieübersicht Schweiz (Netzverbrauch, Import, "
+                    "Export); energy-charts.info (Produktion nach Erzeugungsart)"
+                ),
+                quell_url=_quell_url(season),
+                abrufdatum=args.abrufdatum,
+                herleitung=_herleitung(season, day_text),
+                hinweise=[PV_HINWEIS, NETTOIMPORT_HINWEIS, PUMP_HINWEIS],
+            )
+            target = out_dir / f"heute_{season}.json"
+            target.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            print(target)
+    except PrepareError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     return 0
 
 

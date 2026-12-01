@@ -8,7 +8,8 @@ from typing import Any
 
 import pytest
 
-from scripts.validate_data import CATEGORIES, DataError, load, main, validate
+from generators.data_format import CATEGORIES, DataError, load, validate
+from scripts.validate_data import main
 
 
 def _payload(**meta_updates: Any) -> dict[str, Any]:

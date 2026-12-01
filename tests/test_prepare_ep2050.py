@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from generators.data_format import CATEGORIES, validate_file
 from scripts.prepare_ep2050 import (
     EXTRACT,
     FIELDS,
@@ -20,7 +21,6 @@ from scripts.prepare_ep2050 import (
     typical_day,
     write_datasets,
 )
-from scripts.validate_data import CATEGORIES, validate_file
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"

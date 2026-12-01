@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import csv
 import json
-import math
 import sys
 from dataclasses import dataclass
 from datetime import date
@@ -24,7 +23,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.validate_data import CATEGORIES  # noqa: E402
+from generators.data_format import CATEGORIES  # noqa: E402
+from generators.prepare_common import (  # noqa: E402
+    ROUND_DIGITS,
+    SEASON_WINDOWS,
+    SEASONS,
+    PrepareError,
+    hours,
+    number,
+)
 
 EXTRACT = ROOT / "data" / "raw" / "ep2050_zero_basis_2050.csv"
 DATA_DIR = ROOT / "data"
@@ -63,18 +70,7 @@ PRODUCTION_FIELDS = (
     "biomasse",
     "sonstige",
 )
-HOURS = tuple(range(24))
-SEASONS = ("sommer", "winter")
-SEASON_WINDOWS = {
-    "sommer": "1. April bis 30. September 2050",
-    "winter": "1. Januar bis 31. März und 1. Oktober bis 31. Dezember 2050",
-}
-
-ROUND_DIGITS = 3  # 1 MW
-
-
-class PrepareError(ValueError):
-    """Ungueltiger Stundenauszug."""
+HOURS = hours()
 
 
 @dataclass(frozen=True)
@@ -89,16 +85,6 @@ class Hour:
 def season_of(tag: date) -> str:
     """Sommer 1.4.-30.9., alles andere Winter (inkl. 29. Februar)."""
     return "sommer" if (4, 1) <= (tag.month, tag.day) <= (9, 30) else "winter"
-
-
-def _number(text: str, *, field: str, line: int) -> float:
-    try:
-        value = float(text)
-    except ValueError as exc:
-        raise PrepareError(f"Zeile {line}: {field} ist keine Zahl: {text!r}") from exc
-    if not math.isfinite(value):
-        raise PrepareError(f"Zeile {line}: {field} ist nicht endlich.")
-    return value
 
 
 def load_extract(path: Path | str = EXTRACT) -> list[Hour]:
@@ -124,7 +110,7 @@ def load_extract(path: Path | str = EXTRACT) -> list[Hour]:
                     raise PrepareError(f"Zeile {line}: {tag} Stunde {stunde} doppelt.")
                 seen.add((tag, stunde))
                 werte = {
-                    field: _number(raw[field], field=field, line=line)
+                    field: number(raw[field], field=field, line=line, allow_negative=True)
                     for field in FIELDS
                     if field not in ("datum", "stunde")
                 }

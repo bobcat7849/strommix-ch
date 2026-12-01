@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from generators import svg_charts
+from generators.data_format import CATEGORIES, load, validate_file
 from scripts import make_charts, validate_data
 from scripts.prepare_swissgrid import (
     EC_SERIES,
@@ -25,7 +26,6 @@ from scripts.prepare_swissgrid import (
     prepare_day,
     split_pumped_storage,
 )
-from scripts.validate_data import CATEGORIES, load, validate_file
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"

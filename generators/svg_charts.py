@@ -2,7 +2,7 @@
 
 Der Generator kennt die Palette, die Muster und die Kategorienreihenfolge je
 genau einmal; alle Diagramme erben diese Definition (FR-005, NFR-004). Er nimmt
-nur Datendateien, die ``scripts.validate_data`` akzeptiert (AC 4, NFR-006).
+nur Datendateien, die ``generators.data_format`` akzeptiert (AC 4, NFR-006).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from scripts.validate_data import CATEGORIES, DataError, validate
+from generators.data_format import CATEGORIES, DataError, validate
 
 # Geometrie: 640 x 620 entspricht bei 320 px Breite 310 px Hoehe (NFR-003).
 WIDTH = 640
