@@ -41,6 +41,19 @@ COST_ROWS = (
 
 TOTAL_ROW = "Total Neubauten (Mrd. CHF)"
 
+GENERATION_ROWS = COST_ROWS
+
+CRITERIA_HEADER = "Kriterien"
+
+CRITERIA_ROWS: dict[str, str] = {
+    "importspitze": "Importspitze (GW)",
+    "importstunden": "Importstunden (h/Tag)",
+    "eigenproduktion": "Eigenproduktion (GWh/Tag)",
+    "kernkraft_anteil": "Kernkraft-Anteil (%)",
+}
+
+CAPACITY_ROW = "Neubau-Kapazität (GW)"
+
 
 def _load(data_dir: Path, name: str) -> dict[str, Any]:
     data = json.loads((data_dir / name).read_text(encoding="utf-8"))
@@ -56,7 +69,7 @@ def _format_integer(value: Decimal) -> str:
     return f"{value:,}".replace(",", "'").replace("-", MINUS)
 
 
-def format_peak(value: float | int) -> str:
+def format_peak(value: float | int | Decimal) -> str:
     """Spitze in GW: eine Nachkommastelle, kaufmännisch gerundet."""
     rounded = _decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
     if rounded == 0:
@@ -68,6 +81,14 @@ def format_energy(values: list[float] | tuple[float, ...]) -> str:
     """Tagessumme in GWh: ganze Zahl, kaufmännisch gerundet, unter 0,5 → 0."""
     total = sum((_decimal(value) for value in values), Decimal(0))
     rounded = total.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    if rounded == 0:
+        return "0"
+    return _format_integer(rounded)
+
+
+def format_percent(value: float | int | Decimal) -> str:
+    """Anteil in Prozent: ganze Zahl, kaufmännisch gerundet."""
+    rounded = _decimal(value).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     if rounded == 0:
         return "0"
     return _format_integer(rounded)
@@ -141,6 +162,32 @@ def season_cells(data_dir: Path, season: str) -> dict[str, dict[str, str]]:
     return result
 
 
+def criteria_rows(data_dir: Path, season: str) -> dict[str, dict[str, str]]:
+    """FR-016: Sollzellen der Kriterien-Zeilen, Szenario → Label → Wert."""
+    result: dict[str, dict[str, str]] = {}
+    for key, (_, prefix) in SCENARIOS.items():
+        data = _load(data_dir, f"{prefix}_{season}.json")
+        rows = data["reihen"]
+        nettoimport = _series(rows, "Nettoimport")
+        erzeugung = [value for category in GENERATION_ROWS for value in _series(rows, category)]
+        eigenproduktion = sum((_decimal(value) for value in erzeugung), Decimal(0))
+        kernkraft = sum((_decimal(value) for value in _series(rows, "Kernkraft")), Decimal(0))
+        anteil = (
+            format_percent(kernkraft / eigenproduktion * 100)
+            if eigenproduktion
+            else format_percent(0)
+        )
+        values = {
+            "importstunden": str(sum(1 for value in nettoimport if value > 0)),
+            "eigenproduktion": format_energy(erzeugung),
+            "kernkraft_anteil": anteil,
+        }
+        if season == "winter":
+            values["importspitze"] = format_peak(max(nettoimport))
+        result[key] = {label: values[row] for row, label in CRITERIA_ROWS.items() if row in values}
+    return result
+
+
 def investitionskosten(data_dir: Path, scenario: str, season: str) -> dict[str, Any]:
     _, prefix = SCENARIOS[scenario]
     block = _load(data_dir, f"{prefix}_{season}.json").get("investitionskosten") or {}
@@ -183,6 +230,24 @@ def _neubau_capacities(data_dir: Path, scenario: str, season: str) -> dict[str, 
     block = _load(data_dir, f"{prefix}_{season}.json").get("bestand_neubau") or {}
     assert isinstance(block, dict)
     return {category: _neubau_capacity(block, category) for category in COST_ROWS}
+
+
+def _all_neubau_capacities(data_dir: Path, scenario: str, season: str) -> dict[str, Decimal]:
+    _, prefix = SCENARIOS[scenario]
+    block = _load(data_dir, f"{prefix}_{season}.json").get("bestand_neubau") or {}
+    assert isinstance(block, dict)
+    return {category: _neubau_capacity(block, category) for category in block}
+
+
+def capacity_row(data_dir: Path, scenario: str) -> str:
+    """FR-016: Neubau-Kapazität in GW über alle Kategorien, heute ohne Neubau."""
+    if scenario == "heute":
+        return DASH
+    sommer = _all_neubau_capacities(data_dir, scenario, "sommer")
+    winter = _all_neubau_capacities(data_dir, scenario, "winter")
+    assert sommer == winter, f"Neubau-Kapazitäten {scenario} je Saison unterschiedlich"
+    total = sum(winter.values(), Decimal(0))
+    return format_peak(total)
 
 
 def total_row(data_dir: Path, scenario: str) -> str:

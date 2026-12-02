@@ -606,19 +606,40 @@ def test_vergleich_section_has_three_tables_with_captions() -> None:
     ]
 
 
-def test_vergleich_season_tables_have_four_headers_and_seven_rows() -> None:
+def test_vergleich_season_tables_have_four_headers_and_criteria_groups() -> None:
     expected_headers = ["Grösse", *(header for header, _ in _vergleich.SCENARIOS.values())]
-    for caption in (CAPTION_SOMMER, CAPTION_WINTER):
+    summer_criteria = [
+        label for key, label in _vergleich.CRITERIA_ROWS.items() if key != "importspitze"
+    ]
+    for caption, criteria in (
+        (CAPTION_SOMMER, summer_criteria),
+        (CAPTION_WINTER, list(_vergleich.CRITERIA_ROWS.values())),
+    ):
         table = _table_by_caption(caption)
         header = _header_cells(table)
         assert [str(cell["scope"]) for cell in header] == ["col"] * 4, caption
         assert [str(cell["text"]) for cell in header] == expected_headers, caption
         rows = _row_cells(table)
-        assert len(rows) == 7, caption
-        assert [str(row["scope"]) for row in rows] == ["row"] * 7, caption
-        assert [str(row["label"]) for row in rows] == list(_vergleich.SEASON_ROWS.values()), caption
-        for row in rows:
+        assert len(rows) == 7 + 1 + len(criteria), caption
+        season_rows = rows[:7]
+        assert [str(row["scope"]) for row in season_rows] == ["row"] * 7, caption
+        assert [str(row["label"]) for row in season_rows] == list(
+            _vergleich.SEASON_ROWS.values()
+        ), caption
+        for row in season_rows:
             assert len(_cells(row)) == 3, (caption, row["label"])
+        group = rows[7]
+        assert str(group["label"]) == "", caption
+        assert str(group["scope"]) == "", caption
+        assert _cells(group) == [_vergleich.CRITERIA_HEADER], caption
+        assert _cell_spans(group) == ["4"], caption
+        criterion_rows = rows[8:]
+        assert [str(row["label"]) for row in criterion_rows] == criteria, caption
+        for row in criterion_rows:
+            assert str(row["scope"]) == "row", (caption, row["label"])
+            assert len(_cells(row)) == 3, (caption, row["label"])
+        # Der Gruppenkopf ist die einzige Zeile der Saison-Tabelle ohne scope.
+        assert [str(row["scope"]) for row in rows].count("") == 1, caption
 
 
 def test_vergleich_season_cells_match_oracle() -> None:
@@ -635,17 +656,36 @@ def test_vergleich_season_cells_match_oracle() -> None:
                 )
 
 
-def test_vergleich_cost_table_has_seven_rows_and_heute_dash() -> None:
+def test_vergleich_criteria_cells_match_oracle() -> None:
+    # Die 0/0/0-Sommer-Importstunden sind die Aussage (A-11 c): kein Fall
+    # importiert am Sommertag; der Abgleich läuft über dieselbe Oracle-Zelle.
+    for season, caption in (("sommer", CAPTION_SOMMER), ("winter", CAPTION_WINTER)):
+        expected = _vergleich.criteria_rows(DATA, season)
+        table = _table_by_caption(caption)
+        rows = {str(row["label"]): row for row in _row_cells(table)}
+        for scenario, (header, _) in _vergleich.SCENARIOS.items():
+            column = _scenario_column(table, header)
+            for label, soll in expected[scenario].items():
+                ist = _cells(rows[label])[column]
+                assert ist == soll, (
+                    f"Tabelle {caption}, Zeile {label}, Spalte {header}: Soll {soll!r}, Ist {ist!r}"
+                )
+
+
+def test_vergleich_cost_table_has_nine_rows_and_heute_dash() -> None:
     table = _table_by_caption(CAPTION_KOSTEN)
     assert [str(cell["scope"]) for cell in _header_cells(table)] == ["col"] * 4
     rows = _row_cells(table)
-    assert len(rows) == 8
-    cost_rows = rows[:7]
-    assert [str(row["label"]) for row in cost_rows] == [
+    assert len(rows) == 9
+    data_rows = rows[:8]
+    labels = [str(row["label"]) for row in data_rows]
+    assert labels == [
         *_vergleich.COST_ROWS,
+        _vergleich.CAPACITY_ROW,
         _vergleich.TOTAL_ROW,
     ]
-    for row in cost_rows:
+    assert labels.index(_vergleich.CAPACITY_ROW) + 1 == labels.index(_vergleich.TOTAL_ROW)
+    for row in data_rows:
         assert str(row["scope"]) == "row"
         cells = _cells(row)
         assert len(cells) == 3
@@ -678,6 +718,47 @@ def test_vergleich_total_cells_match_oracle() -> None:
             f"Tabelle {CAPTION_KOSTEN}, Zeile {_vergleich.TOTAL_ROW}, Spalte {header}: "
             f"Soll {soll!r}, Ist {ist!r}"
         )
+
+
+def test_vergleich_capacity_cells_match_oracle() -> None:
+    table = _table_by_caption(CAPTION_KOSTEN)
+    rows = {str(row["label"]): row for row in _row_cells(table)}
+    capacity = rows[_vergleich.CAPACITY_ROW]
+    for scenario, (header, _) in _vergleich.SCENARIOS.items():
+        column = _scenario_column(table, header)
+        soll = _vergleich.capacity_row(DATA, scenario)
+        ist = _cells(capacity)[column]
+        assert ist == soll, (
+            f"Tabelle {CAPTION_KOSTEN}, Zeile {_vergleich.CAPACITY_ROW}, Spalte {header}: "
+            f"Soll {soll!r}, Ist {ist!r}"
+        )
+
+
+def test_vergleich_importspitze_is_only_in_the_winter_table() -> None:
+    label = _vergleich.CRITERIA_ROWS["importspitze"]
+    summer = [str(row["label"]) for row in _row_cells(_table_by_caption(CAPTION_SOMMER))]
+    winter = [str(row["label"]) for row in _row_cells(_table_by_caption(CAPTION_WINTER))]
+    cost = [str(row["label"]) for row in _row_cells(_table_by_caption(CAPTION_KOSTEN))]
+    assert label not in summer, CAPTION_SOMMER
+    assert label not in cost, CAPTION_KOSTEN
+    assert label in winter, CAPTION_WINTER
+
+
+def test_vergleich_capacity_row_is_only_in_the_cost_table() -> None:
+    label = _vergleich.CAPACITY_ROW
+    for caption in (CAPTION_SOMMER, CAPTION_WINTER):
+        labels = [str(row["label"]) for row in _row_cells(_table_by_caption(caption))]
+        assert label not in labels, caption
+    cost = [str(row["label"]) for row in _row_cells(_table_by_caption(CAPTION_KOSTEN))]
+    assert label in cost, CAPTION_KOSTEN
+
+
+def test_vergleich_total_is_not_duplicated_in_season_tables() -> None:
+    for caption in (CAPTION_SOMMER, CAPTION_WINTER):
+        labels = [str(row["label"]) for row in _row_cells(_table_by_caption(caption))]
+        assert _vergleich.TOTAL_ROW not in labels, caption
+    cost = [str(row["label"]) for row in _row_cells(_table_by_caption(CAPTION_KOSTEN))]
+    assert cost.count(_vergleich.TOTAL_ROW) == 1
 
 
 def test_vergleich_figure_kosten_lines_have_no_total() -> None:
@@ -732,6 +813,103 @@ def _write_scenario_pair(
     ):
         payload = {"bestand_neubau": block, "investitionskosten": kosten}
         (tmp_path / f"{prefix}_{season}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _write_criteria_pair(
+    tmp_path: Path,
+    prefix: str,
+    rows: dict[str, list[float]],
+    *,
+    winter_rows: dict[str, list[float]] | None = None,
+) -> None:
+    for season, block in (
+        ("sommer", rows),
+        ("winter", winter_rows if winter_rows is not None else rows),
+    ):
+        (tmp_path / f"{prefix}_{season}.json").write_text(
+            json.dumps({"reihen": block}), encoding="utf-8"
+        )
+
+
+def _write_criteria_scenarios(tmp_path: Path, rows: dict[str, list[float]]) -> None:
+    for prefix in ("heute", "zero_basis", "koexistenz"):
+        _write_criteria_pair(tmp_path, prefix, rows)
+
+
+def _series_rows(**values: list[float]) -> dict[str, list[float]]:
+    rows = {category: [0.0] for category in _vergleich.GENERATION_ROWS}
+    rows.update({"Netzverbrauch": [0.0], "Nettoimport": [0.0]})
+    rows.update(values)
+    return rows
+
+
+def test_vergleich_criteria_importstunden_counts_strictly_positive(tmp_path: Path) -> None:
+    rows = _series_rows(Nettoimport=[0.0, 0.4, -0.4, 2.0])
+    _write_criteria_scenarios(tmp_path, rows)
+    expected = _vergleich.criteria_rows(tmp_path, "winter")
+    label = _vergleich.CRITERIA_ROWS["importstunden"]
+    for scenario in _vergleich.SCENARIOS:
+        assert expected[scenario][label] == "2", scenario
+
+
+def test_vergleich_criteria_importspitze_is_winter_only(tmp_path: Path) -> None:
+    rows = _series_rows(Nettoimport=[-1.0, 2.04, 0.0])
+    _write_criteria_scenarios(tmp_path, rows)
+    label = _vergleich.CRITERIA_ROWS["importspitze"]
+    winter = _vergleich.criteria_rows(tmp_path, "winter")
+    summer = _vergleich.criteria_rows(tmp_path, "sommer")
+    for scenario in _vergleich.SCENARIOS:
+        assert winter[scenario][label] == "2,0", scenario
+        assert label not in summer[scenario], scenario
+
+
+def test_vergleich_criteria_percent_is_exact_before_rounding(tmp_path: Path) -> None:
+    # 0,501 / 1,999 = 25,06 % → 25. Aus den gerundeten Zellen (1 / 2) wären es 50.
+    rows = _series_rows(Kernkraft=[0.501], Thermisch=[1.498])
+    _write_criteria_scenarios(tmp_path, rows)
+    expected = _vergleich.criteria_rows(tmp_path, "winter")
+    label = _vergleich.CRITERIA_ROWS["kernkraft_anteil"]
+    for scenario in _vergleich.SCENARIOS:
+        assert expected[scenario][label] == "25", scenario
+        assert expected[scenario][_vergleich.CRITERIA_ROWS["eigenproduktion"]] == "2", scenario
+
+
+def test_vergleich_criteria_eigenproduktion_uses_only_generation_rows(tmp_path: Path) -> None:
+    rows = _series_rows(
+        Netzverbrauch=[1000.0],
+        Nettoimport=[500.0],
+        **{category: [1.0] for category in _vergleich.GENERATION_ROWS},
+    )
+    _write_criteria_scenarios(tmp_path, rows)
+    expected = _vergleich.criteria_rows(tmp_path, "winter")
+    label = _vergleich.CRITERIA_ROWS["eigenproduktion"]
+    for scenario in _vergleich.SCENARIOS:
+        assert expected[scenario][label] == "6", scenario
+
+
+def test_vergleich_capacity_counts_all_categories_and_ersatzbau(tmp_path: Path) -> None:
+    neubau = {
+        "Kernkraft": {"neubau_gw": 1.37, "ersatzbau_gw": 0.69},
+        "Thermisch": {"neubau_gw": 1.0},
+    }
+    kosten = {"Kernkraft": {"chf_pro_kw": {"wert": 5000.0}}}
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten)
+    assert _vergleich.capacity_row(tmp_path, "mit") == "3,1"
+
+
+def test_vergleich_capacity_season_identity_ignores_bestand(tmp_path: Path) -> None:
+    neubau = {"Kernkraft": {"bestand_gw": 9.0, "neubau_gw": 1.0}}
+    winter_neubau = {"Kernkraft": {"bestand_gw": 1.0, "neubau_gw": 1.0}}
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, {}, winter_neubau=winter_neubau)
+    assert _vergleich.capacity_row(tmp_path, "mit") == "1,0"
+
+
+def test_vergleich_capacity_formats_and_heute_dash(tmp_path: Path) -> None:
+    assert _vergleich.capacity_row(tmp_path, "heute") == _vergleich.DASH
+    _write_scenario_pair(tmp_path, "zero_basis", {"Kernkraft": {"neubau_gw": 34.914}}, {})
+    assert _vergleich.capacity_row(tmp_path, "ohne") == "34,9"
+    _write_scenario_pair(tmp_path, "koexistenz", {"Kernkraft": {"neubau_gw": 21.76}}, {})
+    assert _vergleich.capacity_row(tmp_path, "mit") == "21,8"
 
 
 def test_vergleich_total_ignores_bestand_and_missing_cost_entries(tmp_path: Path) -> None:
@@ -859,6 +1037,23 @@ def test_methodik_documents_vergleich_aggregation_and_rounding() -> None:
         "Ersatzbau",
         "0,1 Mrd.",
         "keine Totalkosten-Studie",
+        "Importspitze",
+        "Wintertabelle",
+        "Exportüberschuss",
+        "Importstunden",
+        "strikt über null",
+        "Eigenproduktion",
+        "sechs Tagessummen",
+        "Kernkraft-Anteil",
+        "exakt gerechnet",
+        "ganze Prozent",
+        "Neubau-Kapazität",
+        "Neubau plus Ersatzbau",
+        "Kapazitätsbasis des Totals",
+        "Versorgungssicherheit-Risiko",
+        "CO2",
+        "Netzstabilität",
+        "keine publizierten Werte",
     ):
         assert keyword in methodik, keyword
 
@@ -885,12 +1080,17 @@ def test_vergleich_oracle_rounds_half_up_away_from_zero() -> None:
     assert _vergleich.format_energy([0.5]) == "1"
     assert _vergleich.format_energy([0.4]) == "0"
     assert _vergleich.format_energy([-0.4]) == "0"
+    assert _vergleich.format_percent(24.5) == "25"
+    assert _vergleich.format_percent(24.4) == "24"
+    assert _vergleich.format_percent(-0.4) == "0"
 
 
 def test_vergleich_oracle_formats_de_ch() -> None:
     assert _vergleich.format_peak(-5.2) == "\u22125,2"
     assert _vergleich.format_energy([1234.0]) == "1'234"
     assert _vergleich.format_energy([-1234.0]) == "\u22121'234"
+    assert _vergleich.format_percent(1234.0) == "1'234"
+    assert _vergleich.format_percent(-5.5) == "\u22126"
     assert _vergleich.format_span([-5.2, -0.3]) == "\u22125,2 bis \u22120,3 GW"
     entry = {
         "chf_pro_kw": {"von": 5000.0, "bis": 12000.0},
