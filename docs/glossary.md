@@ -31,6 +31,8 @@ Begriffe der Website «Strommix Schweiz: heute vs. 2050». Anforderungen, Use Ca
 | Gestapeltes Flächendiagramm | Diagramm, in dem die Erzeugungsarten als Flächen übereinander aufgetragen werden; die oberste Kante entspricht der Gesamtproduktion. | |
 | Leistung | Momentaner Erzeugungs- oder Verbrauchswert in Gigawatt (GW); Tagesverläufe zeigen Stundenwerte als Leistung. | |
 | Energiemenge | Über die Zeit summierter Strom in Gigawattstunden (GWh) oder Terawattstunden (TWh); 1 TWh entspricht 1000 GWh. | |
+| Spitze | Höchster Stundenwert einer Reihe im Tagesverlauf, in GW (Leistung); zum Beispiel die Netzverbrauch-Spitze. | Maximalwert, Peak |
+| Tagessumme | Energiemenge eines Tagesverlaufs: Summe der 24 Stundenwerte in GWh/Tag; 1 GW über eine Stunde ist 1 GWh. | Tagesmenge |
 | Netto-Null | Schweizer Klimaziel für 2050: keine Netto-Treibhausgasemissionen mehr; Zielrahmen des Szenarios ZERO Basis. | |
 | Stromgesetz 2024 | Revidiertes Stromgesetz, am 9. Juni 2024 angenommen: hebt das Neubauverbot für Kernkraftwerke auf, setzt Ausbauziele für neue Erneuerbare (rund 45 TWh bis 2050) und ein Ziel für Winter-Nettoimporte (höchstens 5 TWh). | |
 | Anlagenpark | Gesamtheit der installierten Produktionsanlagen einer Kategorie; Massgrösse ist die installierte Leistung. «Anlagenpark 2024» ist der Bestand am Ende 2024. | Fleet |
