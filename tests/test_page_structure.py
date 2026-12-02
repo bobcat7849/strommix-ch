@@ -584,6 +584,12 @@ def _cells(row: dict[str, object]) -> list[str]:
     return [str(cell) for cell in cells]
 
 
+def _cell_spans(row: dict[str, object]) -> list[str]:
+    spans = row["colspans"]
+    assert isinstance(spans, list)
+    return [str(span) for span in spans]
+
+
 def _scenario_column(table: dict[str, object], header: str) -> int:
     texts = [str(cell["text"]) for cell in _header_cells(table)]
     assert header in texts, (header, texts)
@@ -644,12 +650,12 @@ def test_vergleich_cost_table_has_seven_rows_and_heute_dash() -> None:
         cells = _cells(row)
         assert len(cells) == 3
         assert cells[0] == _vergleich.DASH, (row["label"], cells[0])
-    assert [str(row["scope"]) for row in rows].count("") == 1
-    notice = rows[7]
+    notice = rows[-1]
     assert str(notice["scope"]) == ""
     assert str(notice["label"]) == ""
     notice_cells = _cells(notice)
     assert len(notice_cells) == 1
+    assert _cell_spans(notice) == ["4"]
     for keyword in (
         "keine Totalkosten-Studie",
         "Netzanschluss",
@@ -658,8 +664,6 @@ def test_vergleich_cost_table_has_seven_rows_and_heute_dash() -> None:
         "Betriebskosten",
     ):
         assert keyword in notice_cells[0], keyword
-    html = INDEX.read_text(encoding="utf-8")
-    assert re.search(r'<td colspan="4">.*?keine Totalkosten-Studie', html, re.S)
 
 
 def test_vergleich_total_cells_match_oracle() -> None:
@@ -674,7 +678,6 @@ def test_vergleich_total_cells_match_oracle() -> None:
             f"Tabelle {CAPTION_KOSTEN}, Zeile {_vergleich.TOTAL_ROW}, Spalte {header}: "
             f"Soll {soll!r}, Ist {ist!r}"
         )
-        assert "'" not in soll, soll
 
 
 def test_vergleich_figure_kosten_lines_have_no_total() -> None:

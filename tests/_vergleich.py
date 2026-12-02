@@ -202,8 +202,9 @@ def total_row(data_dir: Path, scenario: str) -> str:
             continue
         chf = entry["chf_pro_kw"]
         if "wert" in chf:
-            lower += capacity * _decimal(chf["wert"])
-            upper += capacity * _decimal(chf["wert"])
+            wert = _decimal(chf["wert"])
+            lower += capacity * wert
+            upper += capacity * wert
         else:
             lower += capacity * _decimal(chf["von"])
             upper += capacity * _decimal(chf["bis"])

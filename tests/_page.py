@@ -166,11 +166,18 @@ class PageParser(HTMLParser):
         if tag == "tbody":
             self.in_table_head = False
         if tag == "tr" and self.current_table is not None:
-            self.current_row = {"header": self.in_table_head, "label": "", "scope": "", "cells": []}
+            self.current_row = {
+                "header": self.in_table_head,
+                "label": "",
+                "scope": "",
+                "cells": [],
+                "colspans": [],
+            }
         if tag in ("th", "td") and self.current_row is not None:
             self.current_cell = {
                 "tag": tag,
                 "scope": attributes.get("scope") or "",
+                "colspan": attributes.get("colspan") or "",
                 "parts": [],
             }
         if tag == "script":
@@ -226,6 +233,7 @@ class PageParser(HTMLParser):
                     row["scope"] = scope
                 else:
                     _children(row, "cells").append(text)
+                    _children(row, "colspans").append(str(self.current_cell.get("colspan") or ""))
             self.current_cell = None
         if tag == "tr" and self.current_row is not None:
             table = self.current_table
