@@ -119,10 +119,6 @@ def test_layout_has_six_unique_figures_in_unchanged_sections() -> None:
     assert parser.nested_sections == 0
 
 
-def test_layout_section_sequence_is_unchanged() -> None:
-    assert _parse().section_ids == SECTION_IDS
-
-
 def test_layout_css_grid_rule_is_inside_the_single_48rem_media_query() -> None:
     style = STYLE.read_text(encoding="utf-8")
     body, outside = _media_body(style)

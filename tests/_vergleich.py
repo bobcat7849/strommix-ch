@@ -24,7 +24,7 @@ SEASON_ROWS: dict[str, str] = {
     "netzverbrauch": "Netzverbrauch-Spitze (GW)",
     "kernkraft": "Kernkraft-Spitze (GW)",
     "photovoltaik": "Photovoltaik-Spitze (GW)",
-    "wasserkraft": "Wasserkraft (GWh/Tag)",
+    "wasserkraft": "Wasserkraft (Lauf- + Speicherwasserkraft, GWh/Tag)",
     "windkraft": "Windkraft (GWh/Tag)",
     "thermisch": "Thermisch (GWh/Tag)",
     "nettoimport": "Nettoimport (GWh/Tag, Spanne in GW)",
@@ -85,7 +85,9 @@ def _cost_range(entry: dict[str, Any]) -> str:
     chf = entry["chf_pro_kw"]
     if "wert" in chf:
         return format_chf(chf["wert"])
-    return f"{format_chf(chf['von'])}{EN_DASH}{format_chf(chf['bis'])}"
+    von = format_chf(chf["von"])
+    bis = format_chf(chf["bis"])
+    return f"{von}{EN_DASH}{bis}"
 
 
 def format_cost_entry(entry: dict[str, Any]) -> str:
@@ -153,7 +155,10 @@ def cost_cells(data_dir: Path) -> dict[str, dict[str, str]]:
             if key == "heute":
                 row[key] = DASH
                 continue
-            entry = investitionskosten(data_dir, key, "winter").get(category)
+            sommer = investitionskosten(data_dir, key, "sommer")
+            winter = investitionskosten(data_dir, key, "winter")
+            assert sommer == winter, f"investitionskosten {key} je Saison unterschiedlich"
+            entry = winter.get(category)
             row[key] = format_cost_entry(entry) if entry else DASH
         result[category] = row
     return result
