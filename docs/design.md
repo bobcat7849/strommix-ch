@@ -1,6 +1,6 @@
 # Design — Strommix Schweiz: heute vs. 2050
 
-Technisches Design zu `docs/requirements.md` (FR-001 bis FR-012, NFR-001 bis NFR-007, C-001 bis C-008, A-01 bis A-08); Begriffe aus `docs/glossary.md`. Das Design ändert keine Anforderungen. Stand: 30.11.2026; Abschnitt «Erweiterung Bestand/Neubau (#7)» ergänzt am 01.12.2026.
+Technisches Design zu `docs/requirements.md` (FR-001 bis FR-014, NFR-001 bis NFR-007, C-001 bis C-008, A-01 bis A-09); Begriffe aus `docs/glossary.md`. Das Design ändert keine Anforderungen. Stand: 30.11.2026; Abschnitt «Erweiterung Bestand/Neubau (#7)» ergänzt am 01.12.2026; Abschnitt «Erweiterung Nebeneinander + Vergleich (#11)» ergänzt am 02.12.2026.
 
 ## Lösungsidee
 
@@ -191,6 +191,67 @@ Die Skalierung (Form aus ZERO Basis, Niveau aus Axpo; Energieerhaltung: Tagesene
 | Tests | verteilt auf die drei Tickets — Synthetic-Fixtures (tmp_path), keine Shipped-Data-Assertions |
 
 Drei Tickets in linearer Abfolge: #7.1 Prepare und Daten (liefert den Vertrag: Schema und Split-Daten), #7.2 Generator und Legende (braucht #7.1), #7.3 Seite und Textkürzung (braucht die #7.1-Werte und die #7.2-SVGs für alt-Texte und Legenden-Hinweis).
+
+## Erweiterung Nebeneinander + Vergleich (#11)
+
+Stand: 02.12.2026 (Ticket #11; Katalog-Commit 4ef723f). Umgesetzt werden FR-013, FR-014, FR-009 (geändert), NFR-003/NFR-006 (geändert), A-05 (geändert), A-09 — inklusive der Nutzer-Setzung, dass der Heute-Abschnitt das Nebeneinander ebenfalls bekommt (A-09 a). Das Design ändert keine Anforderungen. Wichtig für die Aufwandsschätzung: #11 ist reine Seiten-Schicht — kein Prepare-Skript, kein Generator, keine SVG-Regeneration.
+
+### Entscheidung Layout: CSS-Grid im bestehenden 48-rem-Breakpoint, Spaltenpaare als div-Wrapper
+
+- **Struktur:** Je Abschnitt (Heute, 2050 ohne, 2050 mit) ein `<div class="diagramm-paar">` mit zwei `<div class="diagramm-spalte">`; jede Spalte enthält bei den 2050-Abschnitten das bestehende `<h3>` und die komplette `figure` (Bild plus figcaption mit Kurerklärung, Kostenzeile, Quelle, Hinweisen), beim Heute-Abschnitt nur die Figuren (wie bisher ohne h3). Keine `<section>`-Elemente als Wrapper: Der Seiten-Parser und A-05 zählen Sektionen — die Abschnittsfolge und alle section-Ids bleiben unangetastet.
+- **Reihenfolge im HTML:** Sommer zuerst, Winter danach (A-09 c) — unter 48 rem bleibt damit die heutige Lesefolge, ab 48 rem steht Sommer links, Winter rechts.
+- **CSS (style.css, mobile-first):** Unter 48 rem keine neue Regel — die Spalten stapeln wie heute. Ab 48 rem gilt im bestehenden `@media (min-width: 48rem)`-Block (demselben, der heute das main-Padding schaltet, also kein zweiter Breakpoint):
+
+  ```css
+  .diagramm-paar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  ```
+
+- **Mass-Rechnung (A-09 b):** 768 px Viewport − 2 × 32 px main-Padding (2 rem) − 16 px Lücke (1 rem) = 688 px, also 344 px je Spalte — über der 320-px-Grenze. Grid statt Flex: zwei gleich breite Spalten ohne Wrap-Logik, und `minmax(0, 1fr)` statt `1fr` verhindert, dass lange Captions (Quellzeilen) eine Spalte aufspreizen; `flex-wrap` bräuchte `min-width`-Fallbacks mit derselben Rechnung.
+- **.chart-Masse und Legende unverändert:** `img` behält width/height 640/620, CSS `width: 100%; height: auto` skaliert proportional — bei 344 px Spaltenbreite ist das Diagramm 333 px hoch (über 300, NFR-003) und die kleinste SVG-Schrift (20 px auf 640 Breite) rendert 10,75 px (über der 10-px-Regel). Die Legende liegt im SVG und skaliert mit. Deshalb kein Generator-Lauf und keine neue SVG-Datei; Ticket #11.1 verändert nur index.html und style.css.
+- Unter 48 rem ändert sich nichts am heutigen Verhalten, auch nicht an der bestehenden Randlage bei 320 px Viewport (Figur = Viewport − 2 × 1 rem Padding = 288 px, wie vor #11).
+
+### Entscheidung Vergleichstabelle: drei semantische Tabellen im eigenen Abschnitt «vergleich»
+
+- **Position:** Neuer `<section id="vergleich" aria-labelledby="vergleich-titel">` mit `<h2>Vergleich</h2>` nach dem letzten Diagramm-Abschnitt und vor «Methodik und Quellen» (A-05, A-09 d). Einleitungssatz über den Tabellen: verweist auf die Methodik (`#methodik`, Szenario-Vorbehalt FR-009) und nennt die Referenztage der Heute-Spalte (2024-08-20 Sommer, 2024-01-23 Winter, A-01).
+- **Drei `<table>`:** «Sommer», «Winter» und einmal nach den beiden Saison-Tabellen «Investitionskosten der Neubauten (CHF/kW)» (A-09 e: Die Sätze sind saisonal identisch, deshalb keine Wiederholung je Jahreszeit). Jede Tabelle semantisch vollständig: `<caption>`, `<thead>` mit vier `<th scope="col">` (Zeilenlabel-Spalte plus «Heute», «2050 ohne neue Kernkraftwerke», «2050 mit neuen Kernkraftwerken»), `<tbody>` mit `<th scope="row">` je Zeile.
+- **Saison-Tabellen, sieben Zeilen (FR-014):** Netzverbrauch-Spitze, Kernkraft-Spitze, Photovoltaik-Spitze (jeweils GW); Wasserkraft (Lauf- plus Speicherwasserkraft), Windkraft, Thermisch (jeweils GWh/Tag); Nettoimport Tagessumme (GWh/Tag) mit Spanne der Stundenwerte in GW. Einheiten stehen im Zeilenlabel (`th`), nicht in jeder Zelle — Zellen bleiben kurz und umbrechen sauber. Wasserkraft ist die Summe der Reihen Laufwasserkraft und Speicherwasserkraft.
+- **Kostentabelle, sechs Zeilen** (Kategorien mit Neubau in mindestens einem Szenario — alle sechs): Kernkraft, Thermisch, Laufwasserkraft, Speicherwasserkraft, Windkraft, Photovoltaik. Heute-Spalte überall Strich «—» (kein Neubau); Strich auch, wo ein Szenario für die Kategorie keinen Neubau hat (Kernkraft «ohne», Lauf- und Speicherwasserkraft «mit»). Werte identisch zu den Kostenzeilen der Diagramme (FR-012, A-08): «ohne» Thermisch 755 (Gasturbine), Laufwasserkraft 5'694, Speicherwasserkraft 1'616–6'338 (Anlagentyp-Mix), Windkraft 2'533, Photovoltaik 1'525; «mit» Kernkraft 5'000–12'000 (Anker 8'780), Photovoltaik 800–4'420 (Anlagentyp-Mix), Windkraft 2'327, Thermisch 1'578 (CCGT).
+- **Zellenwerte aus data/*.json (NFR-006, keine eigenen Datendateien):** Spitze = Maximum der 24 Stundenwerte der Reihe; Tagessumme = Summe der 24 Stundenwerte (1 GW über eine Stunde = 1 GWh); Nettoimport-Spanne = tiefster bis höchster Stundenwert; Kostenwerte = `investitionskosten`-Block der Szenario-Datei (Sommer- und Winter-Datei eines Szenarios müssen identisch sein — der Test prüft das mit).
+- **Format:** Spitzen auf 0,1 GW mit Komma («14,4»); Tagessummen ganze GWh, Tausender mit Apostroph («1'234»), falls nötig; Rundung kaufmännisch (half away from zero, `ROUND_HALF_UP` — bewusst nicht Pythons `round()`, das banker's rounding macht); Tagessummen unter 0,5 GWh zeigen gerundet 0 (A-09 f, z. B. Windkraft am heutigen Sommertag). Negativzeichen U+2212 («−», wie «Import − Export» heute); Spannen mit Gedankenstrich «–» wie in den Kostenzeilen, die Nettoimport-Spanne mit «bis» («−63 (−5,2 bis −0,3 GW)»), weil Minus und Gedankenstrich aneinander unlesbar wären. Nettoimport negativ = Exportüberschuss (Glossar).
+- **NFR-003 ohne Cards:** Die Tabellen behalten ab 320 px alle vier Spalten — `table { width: 100%; border-collapse: collapse; }`, enge Zellabstände, kein `min-width`, kein `white-space: nowrap`; Spaltenköpfe («2050 ohne neue Kernkraftwerke») und nötigenfalls Werte brechen mehrzeilig um (NFR-003 #11 erlaubt Umbruch ausdrücklich; Zahlen brechen wenn nötig am Gedankenstrich, keine Zahl wird abgeschnitten). Kein Card-Layout: NFR-003 (#11) verlangt «alle Spalten erhalten», eine echte Tabelle bleibt für Screenreader zeilenweise vergleichbar (FR-014 will eine Tabelle), Cards verdoppeln die Labels je Zelle.
+
+### Entscheidung: Tabellenzahlen handgepflegt in index.html, Abgleich per Test — kein Skript
+
+Die Tabelle ist redaktioneller Seiteninhalt wie die Kurerklärungen und Kostenzeilen, deren Zahlen heute schon von Hand im HTML stehen. Ein Skript müsste index.html zwischen Markern umschreiben und wäre eine zweite schreibende Instanz einer handformatierten Datei: C-001 verbietet Includes (`.nojekyll`) und C-003 jedes Nachladen — ein Laufzeit-Bau gibt es ohnehin nicht, ein Marker-Rewrite brächte aber einen HTML-Template-Mechanismus in die Pipeline plus Formatier- und Merge-Konflikte. Der Abweichungstest liefert dieselbe Garantie wie ein Generator: Er rechnet jede Zelle aus data/*.json nach und meldet Tabelle, Zeile, Spalte und Sollwert. Trade-off akzeptiert: Nach einer (seltenen, A-01) Datenänderung muss die Tabelle von Hand nachgezogen werden; der Test nennt die betroffenen Zellen mit Sollwert. Abgelehnt: `scripts/make_vergleich.py` — zweiter Schreiber ohne Mehrwert über den Test hinaus.
+
+### Methodik (FR-009)
+
+Neuer Unterabschnitt in der Methodik-Sektion (nach «Investitionskosten der Neubauten», vor «Quellen»): wie die Vergleichstabelle aus den sechs Datendateien entsteht — Spitze = Maximum der 24 Stundenwerte, Tagessumme = Summe (1 GW über eine Stunde = 1 GWh), Nettoimport-Spanne aus den Stundenwerten, Rundung kaufmännisch auf 0,1 GW beziehungsweise ganze GWh, unter 0,5 GWh gerundet 0; die Tabellenregel ist massgebend, weicht ein gerundeter Tabellenwert von einer Zahlennennung in Kurerklärung oder alt-Text ab (A-09 f).
+
+### Tests
+
+- **tests/_page.py** (ein Parser-Owner bleibt): PageParser erhält Tabellen-Tracking — je `<table>`: caption, Spaltenköpfe, Zeilen mit th/td-Text. SECTION_IDS bleibt in #11.1 unverändert; mit #11.2 rückt «vergleich» zwischen «mit-neuen-kernkraftwerke» und «methodik» (`test_section_sequence_is_fixed`).
+- **tests/_vergleich.py** (neues gemeinsames Testmodul): die FR-014-Regeln als Oracle — Maximum, Summe, `ROUND_HALF_UP`, de-CH-Format (Komma, Apostroph, U+2212), <0,5 → 0 — über data/*.json geladen; wenige Dutzend Zeilen, von QA mit dem Taschenrechner nachrechenbar.
+- **Warum der Zellen-Abgleich keine Shipped-Data-Assertion ist:** Der Test pinnt keinen Wert aus data/*.json; er prüft die dokumentierte Ableitung (FR-014) zwischen zwei committeten Artefakten desselben Repos — Datendatei → HTML-Zelle. Die Wahrheit der Daten bleibt beim Validator (Regel im Abschnitt Datenformat unverändert: committete Daten werden nie Wert für Wert getestet). Ein legitimer Datenwechsel darf den Test bewusst rot machen, bis die Momentaufnahme nachgezogen ist — das ist die garantierte Konsistenz zwischen Seite und Daten, kein Fehlalarm.
+- **test_page_structure.py, neu für #11.1:** Je Abschnitt genau ein `.diagramm-paar` mit zwei `.diagramm-spalte`, je Spalte eine Figur, Sommer-Figur (`*_sommer.svg`) zuerst (A-09 c); Grid-Regel und Klassennamen in style.css, Regel innerhalb des bestehenden 48-rem-Media-Queries (Token-Check, kein zweiter Breakpoint); weiterhin keine verschachtelten section-Elemente.
+- **test_page_structure.py, neu für #11.2:** Abschnitt «vergleich» an der A-05-Position; genau drei Tabellen mit Sommer-/Winter-/Investitionskosten-Caption; je Saison-Tabelle vier Spaltenköpfe (`scope="col"`) und sieben Zeilen (`scope="row"`); alle 42 Saison-Zellen gleich dem `_vergleich`-Oracle, Assert-Meldung mit Tabelle, Zeile, Spalte und Soll- und Istwert; Kosten-Tabelle: Heute-Spalte nur «—», Szenariozellen gleich `investitionskosten`-Block und gleich den Kostenzeilen der Diagramme (Doppel-Abgleich deckt Drift zum #7-Stand ab); Einleitungssatz mit `#methodik`-Link und beiden Referenztag-Daten; Methodik-Schlüsselwörter zur Aggregations- und Rundungsregel.
+- **test_delivery.py unverändert:** Das bestehende Grössenbudget deckt das Wachstum (drei Tabellen plus Abschnitt, rund 8 kB, weit unter 2 MB); LCP-, 320-px- und 48-rem-Darstellung bleiben End-to-End-Prüfungen der Abnahme (Regel im Abschnitt «Testentscheidungen»).
+
+### Aufwand und Abfolge
+
+| Layer | Umfang |
+|---|---|
+| #11.1 index.html + style.css | S — drei Wrapper-Paare, eine Grid-Regel im bestehenden Media-Query |
+| #11.1 Tests | S — Struktur-, Reihenfolge- und CSS-Token-Checks; SECTION_IDS unverändert |
+| #11.2 index.html | M — neuer Abschnitt mit drei Tabellen (42 Saison- plus 12 Kostenzellen), Einleitungssatz, Methodik-Absatz |
+| #11.2 _page.py + _vergleich.py | S bis M — Tabellen-Tracking im Parser, Oracle-Modul |
+| #11.2 Tests | M — Zellen-Abgleich gegen data/*.json, Kosten-Doppel-Abgleich, Struktur- und Textprüfungen |
+
+Zwei Tickets in linearer Abfolge: [#11.1] Layout (CSS + Struktur) — kein SECTION_IDS-Update, keine fachliche Kopplung an die Tabelle; [#11.2] Vergleichstabelle + Methodik + Tests — blocked auf #11.1, weil beide Tickets dieselben Dateien bearbeiten (index.html, test_page_structure.py) und die Reihenfolge Abstimmungs- und Merge-Konflikte verhindert. #11 bleibt bis zur Abnahme offen.
 
 ## Offene Punkte (keine Anforderungsänderung)
 
