@@ -1,8 +1,9 @@
-"""FR-014/FR-015-Oracle: leitet die Werte der Vergleichstabelle aus data/*.json ab."""
+"""FR-014/FR-015/FR-016-Oracle: leitet die Werte der Vergleichstabelle aus data/*.json ab."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, cast
@@ -69,6 +70,13 @@ def _format_integer(value: Decimal) -> str:
     return f"{value:,}".replace(",", "'").replace("-", MINUS)
 
 
+def _format_whole(value: Decimal) -> str:
+    rounded = value.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    if rounded == 0:
+        return "0"
+    return _format_integer(rounded)
+
+
 def format_peak(value: float | int | Decimal) -> str:
     """Spitze in GW: eine Nachkommastelle, kaufmännisch gerundet."""
     rounded = _decimal(value).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
@@ -80,18 +88,12 @@ def format_peak(value: float | int | Decimal) -> str:
 def format_energy(values: list[float] | tuple[float, ...]) -> str:
     """Tagessumme in GWh: ganze Zahl, kaufmännisch gerundet, unter 0,5 → 0."""
     total = sum((_decimal(value) for value in values), Decimal(0))
-    rounded = total.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    if rounded == 0:
-        return "0"
-    return _format_integer(rounded)
+    return _format_whole(total)
 
 
 def format_percent(value: float | int | Decimal) -> str:
     """Anteil in Prozent: ganze Zahl, kaufmännisch gerundet."""
-    rounded = _decimal(value).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-    if rounded == 0:
-        return "0"
-    return _format_integer(rounded)
+    return _format_whole(_decimal(value))
 
 
 def format_span(values: list[float] | tuple[float, ...]) -> str:
@@ -225,26 +227,33 @@ def _neubau_capacity(block: dict[str, Any], category: str) -> Decimal:
     return _decimal(entry.get("neubau_gw", 0)) + _decimal(entry.get("ersatzbau_gw", 0))
 
 
-def _neubau_capacities(data_dir: Path, scenario: str, season: str) -> dict[str, Decimal]:
+def _bestand_neubau(data_dir: Path, scenario: str, season: str) -> dict[str, Any]:
     _, prefix = SCENARIOS[scenario]
     block = _load(data_dir, f"{prefix}_{season}.json").get("bestand_neubau") or {}
     assert isinstance(block, dict)
-    return {category: _neubau_capacity(block, category) for category in COST_ROWS}
+    return cast(dict[str, Any], block)
 
 
-def _all_neubau_capacities(data_dir: Path, scenario: str, season: str) -> dict[str, Decimal]:
-    _, prefix = SCENARIOS[scenario]
-    block = _load(data_dir, f"{prefix}_{season}.json").get("bestand_neubau") or {}
-    assert isinstance(block, dict)
-    return {category: _neubau_capacity(block, category) for category in block}
+def _neubau_capacities(
+    data_dir: Path,
+    scenario: str,
+    season: str,
+    categories: Iterable[str] = COST_ROWS,
+) -> dict[str, Decimal]:
+    block = _bestand_neubau(data_dir, scenario, season)
+    return {category: _neubau_capacity(block, category) for category in categories}
 
 
 def capacity_row(data_dir: Path, scenario: str) -> str:
     """FR-016: Neubau-Kapazität in GW über alle Kategorien, heute ohne Neubau."""
     if scenario == "heute":
         return DASH
-    sommer = _all_neubau_capacities(data_dir, scenario, "sommer")
-    winter = _all_neubau_capacities(data_dir, scenario, "winter")
+    categories = tuple(_bestand_neubau(data_dir, scenario, "winter"))
+    assert categories == tuple(_bestand_neubau(data_dir, scenario, "sommer")), (
+        f"bestand_neubau-Kategorien {scenario} je Saison unterschiedlich"
+    )
+    sommer = _neubau_capacities(data_dir, scenario, "sommer", categories)
+    winter = _neubau_capacities(data_dir, scenario, "winter", categories)
     assert sommer == winter, f"Neubau-Kapazitäten {scenario} je Saison unterschiedlich"
     total = sum(winter.values(), Decimal(0))
     return format_peak(total)

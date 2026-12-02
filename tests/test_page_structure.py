@@ -832,7 +832,7 @@ def _write_criteria_pair(
 
 
 def _write_criteria_scenarios(tmp_path: Path, rows: dict[str, list[float]]) -> None:
-    for prefix in ("heute", "zero_basis", "koexistenz"):
+    for _, prefix in _vergleich.SCENARIOS.values():
         _write_criteria_pair(tmp_path, prefix, rows)
 
 
