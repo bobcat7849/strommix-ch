@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -11,6 +12,143 @@ from generators.prepare_common import BESTAND_HINWEIS
 from tests._page import INDEX, SECTION_IDS, STYLE, parse_index
 
 ROOT = Path(__file__).resolve().parents[1]
+
+LAYOUT_SECTIONS = (
+    "heute",
+    "ohne-neue-kernkraftwerke",
+    "mit-neuen-kernkraftwerken",
+)
+CHART_SECTION = {
+    "heute_sommer.svg": "heute",
+    "heute_winter.svg": "heute",
+    "zero_basis_sommer.svg": "ohne-neue-kernkraftwerke",
+    "zero_basis_winter.svg": "ohne-neue-kernkraftwerke",
+    "koexistenz_sommer.svg": "mit-neuen-kernkraftwerken",
+    "koexistenz_winter.svg": "mit-neuen-kernkraftwerken",
+}
+
+
+def _pairs(section: str) -> list[dict[str, object]]:
+    return [pair for pair in _parse().diagram_pairs if pair.get("section") == section]
+
+
+def _columns(pair: dict[str, object]) -> list[dict[str, object]]:
+    columns = pair.get("columns")
+    assert isinstance(columns, list)
+    return cast(list[dict[str, object]], columns)
+
+
+def _figures(column: dict[str, object]) -> list[dict[str, object]]:
+    figures = column.get("figures")
+    assert isinstance(figures, list)
+    return cast(list[dict[str, object]], figures)
+
+
+def _headings(column: dict[str, object]) -> list[str]:
+    headings = column.get("h3")
+    assert isinstance(headings, list)
+    return [str(heading) for heading in headings]
+
+
+def _media_body(style: str) -> tuple[str, str]:
+    """Liefert (Media-Block, CSS ausserhalb des Blocks) der einzigen @media-Regel."""
+    assert style.count("@media") == 1
+    match = re.search(r"@media\s*\(\s*min-width:\s*48rem\s*\)\s*\{", style)
+    assert match, style
+    depth = 1
+    index = match.end()
+    while index < len(style) and depth:
+        if style[index] == "{":
+            depth += 1
+        elif style[index] == "}":
+            depth -= 1
+        index += 1
+    body = style[match.end() : index - 1]
+    return body, style[: match.start()] + style[index:]
+
+
+def test_layout_pair_per_section_with_two_columns_and_one_figure_each() -> None:
+    parser = _parse()
+    for section in LAYOUT_SECTIONS:
+        pairs = [pair for pair in parser.diagram_pairs if pair.get("section") == section]
+        assert len(pairs) == 1, section
+        pair = pairs[0]
+        children = pair.get("child_tags")
+        assert isinstance(children, list)
+        assert children == ["div", "div"], section
+        columns = _columns(pair)
+        assert len(columns) == 2, section
+        for column in columns:
+            assert len(_figures(column)) == 1, section
+    for section in ("einleitung", "methodik", "impressum"):
+        assert not [pair for pair in parser.diagram_pairs if pair.get("section") == section]
+
+
+def test_layout_sommer_column_is_first_and_winter_second() -> None:
+    for section in LAYOUT_SECTIONS:
+        columns = _columns(_pairs(section)[0])
+        assert len(columns) == 2, section
+        first = str(_figures(columns[0])[0]["src"])
+        second = str(_figures(columns[1])[0]["src"])
+        assert first.endswith("_sommer.svg"), (section, first)
+        assert second.endswith("_winter.svg"), (section, second)
+
+
+def test_layout_headings_live_in_2050_columns_only() -> None:
+    for section, sommer, winter in (
+        ("ohne-neue-kernkraftwerke", "Typischer Sommertag", "Typischer Wintertag"),
+        ("mit-neuen-kernkraftwerken", "Typischer Sommertag", "Typischer Wintertag"),
+    ):
+        columns = _columns(_pairs(section)[0])
+        assert _headings(columns[0]) == [sommer], section
+        assert _headings(columns[1]) == [winter], section
+    for column in _columns(_pairs("heute")[0]):
+        assert _headings(column) == []
+
+
+def test_layout_has_six_unique_figures_in_unchanged_sections() -> None:
+    parser = _parse()
+    assert len(parser.figures) == 6
+    srcs = [str(figure["src"]).rsplit("/", 1)[-1] for figure in parser.figures]
+    assert len(set(srcs)) == 6
+    assert set(srcs) == set(CHART_SECTION)
+    for figure in parser.figures:
+        name = str(figure["src"]).rsplit("/", 1)[-1]
+        assert figure.get("section") == CHART_SECTION[name], name
+    assert parser.nested_sections == 0
+
+
+def test_layout_section_sequence_is_unchanged() -> None:
+    parser = _parse()
+    assert parser.section_ids == SECTION_IDS
+    assert "vergleich" not in parser.section_ids
+
+
+def test_layout_css_grid_rule_is_inside_the_single_48rem_media_query() -> None:
+    style = STYLE.read_text(encoding="utf-8")
+    body, outside = _media_body(style)
+    assert "padding: 2rem" in body
+    rule = re.search(r"\.diagramm-paar\s*\{([^}]*)\}", body)
+    assert rule, body
+    declarations = " ".join(rule.group(1).split())
+    for token in (
+        "display: grid",
+        "grid-template-columns: repeat(2, minmax(0, 1fr))",
+        "gap: 1rem",
+    ):
+        assert token in declarations
+    for selector in (".diagramm-paar", ".diagramm-spalte"):
+        assert selector not in outside
+    assert "flex-wrap" not in style
+
+
+def test_layout_chart_images_keep_640_by_620() -> None:
+    figures = _parse().figures
+    assert len(figures) == 6
+    for figure in figures:
+        assert figure.get("width") == "640"
+        assert figure.get("height") == "620"
+
 
 _parse = parse_index
 

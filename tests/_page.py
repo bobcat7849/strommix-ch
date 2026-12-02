@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import cast
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "index.html"
@@ -18,6 +19,35 @@ SECTION_IDS = [
     "methodik",
     "impressum",
 ]
+
+VOID_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "param",
+    "source",
+    "track",
+    "wbr",
+}
+
+
+def _classes(element: dict[str, object]) -> set[str]:
+    classes = element.get("classes")
+    assert isinstance(classes, set)
+    return cast(set[str], classes)
+
+
+def _children(element: dict[str, object], key: str) -> list[object]:
+    value = element.get(key)
+    assert isinstance(value, list)
+    return cast(list[object], value)
 
 
 class PageParser(HTMLParser):
@@ -38,9 +68,26 @@ class PageParser(HTMLParser):
         self.resource_refs: list[tuple[str, str, str]] = []
         self.scripts: list[dict[str, str | None]] = []
         self.links: list[str] = []
+        self.element_stack: list[dict[str, object]] = []
+        self.diagram_pairs: list[dict[str, object]] = []
+        self.current_heading: list[str] | None = None
+        self.heading_column: dict[str, object] | None = None
+        self.nested_sections = 0
+        self.section_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
+        if tag == "section":
+            self.section_depth += 1
+            if self.section_depth > 1:
+                self.nested_sections += 1
+        parent = self.element_stack[-1] if self.element_stack else None
+        if (
+            parent is not None
+            and parent.get("tag") == "div"
+            and "diagramm-paar" in _classes(parent)
+        ):
+            _children(parent, "child_tags").append(tag)
         section_id = attributes.get("id")
         if section_id:
             self.ids.append(section_id)
@@ -62,6 +109,10 @@ class PageParser(HTMLParser):
                 "links": [],
             }
             self.figures.append(self.current_figure)
+            for element in reversed(self.element_stack):
+                if element.get("tag") == "div" and "diagramm-spalte" in _classes(element):
+                    _children(element, "figures").append(self.current_figure)
+                    break
         if tag == "p":
             self.paragraph_class = attributes.get("class") or ""
             if self.current_section and not self.in_figcaption and not self.section_has_figure:
@@ -74,6 +125,15 @@ class PageParser(HTMLParser):
             if self.current_figure is not None:
                 self.current_figure["src"] = image_src
                 self.current_figure["alt"] = attributes.get("alt") or ""
+                self.current_figure["width"] = attributes.get("width")
+                self.current_figure["height"] = attributes.get("height")
+        if tag == "h3":
+            self.current_heading = []
+            self.heading_column = None
+            for element in reversed(self.element_stack):
+                if element.get("tag") == "div" and "diagramm-spalte" in _classes(element):
+                    self.heading_column = element
+                    break
         if tag == "figcaption":
             self.in_figcaption = True
         if tag == "a" and self.current_figure is not None and attributes.get("href"):
@@ -86,6 +146,26 @@ class PageParser(HTMLParser):
             value = attributes.get(attribute)
             if value:
                 self.resource_refs.append((tag, attribute, value))
+        if tag not in VOID_TAGS:
+            classes = set((attributes.get("class") or "").split())
+            element: dict[str, object] = {
+                "tag": tag,
+                "classes": classes,
+                "section": self.current_section,
+            }
+            if tag == "div":
+                element.update({"child_tags": [], "columns": [], "figures": [], "h3": []})
+                if "diagramm-paar" in classes:
+                    self.diagram_pairs.append(element)
+                if "diagramm-spalte" in classes:
+                    for parent_element in reversed(self.element_stack):
+                        if parent_element.get("tag") == "div" and "diagramm-paar" in _classes(
+                            parent_element
+                        ):
+                            _children(parent_element, "columns").append(element)
+                            element["pair"] = parent_element
+                            break
+            self.element_stack.append(element)
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "p":
@@ -93,14 +173,25 @@ class PageParser(HTMLParser):
             if self.current_paragraph is not None and self.current_section:
                 self.section_intros[self.current_section].append(" ".join(self.current_paragraph))
                 self.current_paragraph = None
+        if tag == "h3":
+            if self.current_heading is not None and self.heading_column is not None:
+                text = " ".join(" ".join(self.current_heading).split())
+                _children(self.heading_column, "h3").append(text)
+            self.current_heading = None
+            self.heading_column = None
         if tag == "figcaption":
             self.in_figcaption = False
         if tag == "figure":
             self.current_figure = None
         if tag == "section":
             self.current_section = None
+            self.section_depth -= 1
+        if tag not in VOID_TAGS and self.element_stack:
+            self.element_stack.pop()
 
     def handle_data(self, data: str) -> None:
+        if self.current_heading is not None:
+            self.current_heading.append(data)
         if self.current_paragraph is not None:
             self.current_paragraph.append(data)
         if self.current_section:
