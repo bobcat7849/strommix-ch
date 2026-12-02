@@ -23,6 +23,7 @@ Begriffe der Website «Strommix Schweiz: heute vs. 2050». Anforderungen, Use Ca
 | Netzverbrauch | Die von Swissgrid ausgewiesene verbrauchte Energie: Endverbrauch plus Pumpstrom plus Kraftwerkseigenbedarf plus Netzverluste. Grösse der «heute»-Diagramme. | |
 | Endverbrauch | Strom, den die Endverbraucher beziehen, ohne Pumpstrom, Eigenbedarf und Netzverluste; Grösse der BFE-Statistik. | |
 | Nettoimport | Importe minus Exporte über die Landesgrenze; im Winter typischerweise positiv (Importüberschuss). | |
+| Eigenproduktion | Summe der Tagessummen aller sechs Erzeugungskategorien eines Tagesverlaufs in GWh/Tag; der Teil des Verbrauchs, der nicht über Importe gedeckt werden muss. | |
 | Winterstrom | Stromversorgung im Winterhalbjahr (Oktober bis März): tiefe Produktion aus Photovoltaik und Laufwasserkraft bei hohem Verbrauch — das Kernproblem der Schweizer Versorgung. | |
 | Szenario | In sich konsistenter modellierter Zukunftspfad aus einer publizierten Studie; beschreibt ein mögliches Jahr 2050, keine Vorhersage des effektiven Verlaufs. | |
 | ZERO Basis | Netto-Null-Szenario der BFE-Energieperspektiven 2050+ ohne neue Kernkraftwerke; Grundlage der Diagramme «2050 ohne neue Kernkraftwerke». | |
