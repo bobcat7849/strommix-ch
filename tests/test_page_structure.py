@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 
@@ -628,17 +629,60 @@ def test_vergleich_season_cells_match_oracle() -> None:
                 )
 
 
-def test_vergleich_cost_table_has_six_rows_and_heute_dash() -> None:
+def test_vergleich_cost_table_has_seven_rows_and_heute_dash() -> None:
     table = _table_by_caption(CAPTION_KOSTEN)
     assert [str(cell["scope"]) for cell in _header_cells(table)] == ["col"] * 4
     rows = _row_cells(table)
-    assert len(rows) == 6
-    assert [str(row["label"]) for row in rows] == list(_vergleich.COST_ROWS)
-    for row in rows:
+    assert len(rows) == 8
+    cost_rows = rows[:7]
+    assert [str(row["label"]) for row in cost_rows] == [
+        *_vergleich.COST_ROWS,
+        _vergleich.TOTAL_ROW,
+    ]
+    for row in cost_rows:
         assert str(row["scope"]) == "row"
         cells = _cells(row)
         assert len(cells) == 3
         assert cells[0] == _vergleich.DASH, (row["label"], cells[0])
+    assert [str(row["scope"]) for row in rows].count("") == 1
+    notice = rows[7]
+    assert str(notice["scope"]) == ""
+    assert str(notice["label"]) == ""
+    notice_cells = _cells(notice)
+    assert len(notice_cells) == 1
+    for keyword in (
+        "keine Totalkosten-Studie",
+        "Netzanschluss",
+        "Bauzeit",
+        "Zins",
+        "Betriebskosten",
+    ):
+        assert keyword in notice_cells[0], keyword
+    html = INDEX.read_text(encoding="utf-8")
+    assert re.search(r'<td colspan="4">.*?keine Totalkosten-Studie', html, re.S)
+
+
+def test_vergleich_total_cells_match_oracle() -> None:
+    table = _table_by_caption(CAPTION_KOSTEN)
+    rows = {str(row["label"]): row for row in _row_cells(table)}
+    total = rows[_vergleich.TOTAL_ROW]
+    for scenario, (header, _) in _vergleich.SCENARIOS.items():
+        column = _scenario_column(table, header)
+        soll = _vergleich.total_row(DATA, scenario)
+        ist = _cells(total)[column]
+        assert ist == soll, (
+            f"Tabelle {CAPTION_KOSTEN}, Zeile {_vergleich.TOTAL_ROW}, Spalte {header}: "
+            f"Soll {soll!r}, Ist {ist!r}"
+        )
+        assert "'" not in soll, soll
+
+
+def test_vergleich_figure_kosten_lines_have_no_total() -> None:
+    figures = _parse().figures
+    for section in SECTIONS_KOSTEN.values():
+        for figure in figures:
+            if figure.get("section") == section:
+                assert "Total" not in _kosten(figure), (section, figure["src"])
 
 
 def test_vergleich_cost_cells_match_investitionskosten_block() -> None:
@@ -669,6 +713,105 @@ def test_vergleich_cost_cells_match_diagram_kosten_lines() -> None:
                 assert part in kosten, (
                     f"Kostenzeile {scenario}, Kategorie {category}: {part!r} fehlt"
                 )
+
+
+def _write_scenario_pair(
+    tmp_path: Path,
+    prefix: str,
+    neubau: dict[str, dict[str, float]],
+    kosten: dict[str, Any],
+    *,
+    winter_neubau: dict[str, dict[str, float]] | None = None,
+) -> None:
+    for season, block in (
+        ("sommer", neubau),
+        ("winter", winter_neubau if winter_neubau is not None else neubau),
+    ):
+        payload = {"bestand_neubau": block, "investitionskosten": kosten}
+        (tmp_path / f"{prefix}_{season}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_vergleich_total_ignores_bestand_and_missing_cost_entries(tmp_path: Path) -> None:
+    neubau = {
+        "Kernkraft": {"bestand_gw": 8.0, "neubau_gw": 0.0},
+        "Thermisch": {"bestand_gw": 0.0, "neubau_gw": 1.0},
+    }
+    kosten = {"Kernkraft": {"chf_pro_kw": {"wert": 1000.0}}}
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten)
+    assert _vergleich.total_row(tmp_path, "mit") == f"0,0{_vergleich.EN_DASH}0,0"
+
+
+def test_vergleich_total_counts_ersatzbau_as_neubau(tmp_path: Path) -> None:
+    neubau = {"Kernkraft": {"neubau_gw": 1.37, "ersatzbau_gw": 0.69}}
+    kosten = {"Kernkraft": {"chf_pro_kw": {"wert": 5000.0}}}
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten)
+    assert _vergleich.total_row(tmp_path, "mit") == f"10,3{_vergleich.EN_DASH}10,3"
+
+
+def test_vergleich_total_wert_counts_in_both_bounds(tmp_path: Path) -> None:
+    neubau = {"Kernkraft": {"neubau_gw": 1.0}}
+    kosten = {"Kernkraft": {"chf_pro_kw": {"wert": 1000.0}}}
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten)
+    assert _vergleich.total_row(tmp_path, "mit") == f"1,0{_vergleich.EN_DASH}1,0"
+
+
+def test_vergleich_total_band_and_wert_mix_bounds(tmp_path: Path) -> None:
+    neubau = {
+        "Kernkraft": {"neubau_gw": 1.0},
+        "Thermisch": {"neubau_gw": 1.0},
+    }
+    kosten = {
+        "Kernkraft": {"chf_pro_kw": {"von": 100.0, "bis": 200.0}},
+        "Thermisch": {"chf_pro_kw": {"wert": 1000.0}},
+    }
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten)
+    assert _vergleich.total_row(tmp_path, "mit") == f"1,1{_vergleich.EN_DASH}1,2"
+
+
+def test_vergleich_total_rounds_only_the_total(tmp_path: Path) -> None:
+    neubau = {
+        "Kernkraft": {"neubau_gw": 0.1},
+        "Thermisch": {"neubau_gw": 0.1},
+    }
+    kosten = {
+        "Kernkraft": {"chf_pro_kw": {"wert": 500.0}},
+        "Thermisch": {"chf_pro_kw": {"wert": 500.0}},
+    }
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten)
+    assert _vergleich.total_row(tmp_path, "mit") == f"0,1{_vergleich.EN_DASH}0,1"
+
+
+def test_vergleich_total_half_up_on_0_1_mrd_boundary(tmp_path: Path) -> None:
+    neubau = {"Kernkraft": {"neubau_gw": 0.1}}
+    _write_scenario_pair(
+        tmp_path,
+        "koexistenz",
+        neubau,
+        {"Kernkraft": {"chf_pro_kw": {"wert": 2500.0}}},
+    )
+    assert _vergleich.total_row(tmp_path, "mit") == f"0,3{_vergleich.EN_DASH}0,3"
+    _write_scenario_pair(
+        tmp_path,
+        "zero_basis",
+        neubau,
+        {"Kernkraft": {"chf_pro_kw": {"wert": 1400.0}}},
+    )
+    assert _vergleich.total_row(tmp_path, "ohne") == f"0,1{_vergleich.EN_DASH}0,1"
+
+
+def test_vergleich_total_formats_comma_dash_and_apostrophe(tmp_path: Path) -> None:
+    neubau = {"Kernkraft": {"neubau_gw": 1.0}}
+    kosten = {"Kernkraft": {"chf_pro_kw": {"von": 999_900.0, "bis": 1_000_100.0}}}
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten)
+    assert _vergleich.total_row(tmp_path, "mit") == f"999,9{_vergleich.EN_DASH}1'000,1"
+
+
+def test_vergleich_total_season_identity_uses_neubau_capacities(tmp_path: Path) -> None:
+    neubau = {"Kernkraft": {"bestand_gw": 9.0, "neubau_gw": 1.0}}
+    winter_neubau = {"Kernkraft": {"bestand_gw": 1.0, "neubau_gw": 1.0}}
+    kosten = {"Kernkraft": {"chf_pro_kw": {"wert": 1000.0}}}
+    _write_scenario_pair(tmp_path, "koexistenz", neubau, kosten, winter_neubau=winter_neubau)
+    assert _vergleich.total_row(tmp_path, "mit") == f"1,0{_vergleich.EN_DASH}1,0"
 
 
 def test_vergleich_cost_blocks_and_lines_are_identical_between_seasons() -> None:
@@ -708,6 +851,11 @@ def test_methodik_documents_vergleich_aggregation_and_rounding() -> None:
         "massgebend",
         "Kurerklärung",
         "alt-Text",
+        "Kapazität × Kostensatz",
+        "Bandbreiten",
+        "Ersatzbau",
+        "0,1 Mrd.",
+        "keine Totalkosten-Studie",
     ):
         assert keyword in methodik, keyword
 

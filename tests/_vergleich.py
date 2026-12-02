@@ -1,4 +1,4 @@
-"""FR-014-Oracle: leitet die Werte der Vergleichstabelle aus data/*.json ab."""
+"""FR-014/FR-015-Oracle: leitet die Werte der Vergleichstabelle aus data/*.json ab."""
 
 from __future__ import annotations
 
@@ -38,6 +38,8 @@ COST_ROWS = (
     "Windkraft",
     "Photovoltaik",
 )
+
+TOTAL_ROW = "Total Neubauten (Mrd. CHF)"
 
 
 def _load(data_dir: Path, name: str) -> dict[str, Any]:
@@ -162,3 +164,47 @@ def cost_cells(data_dir: Path) -> dict[str, dict[str, str]]:
             row[key] = format_cost_entry(entry) if entry else DASH
         result[category] = row
     return result
+
+
+def _format_mrd(value: Decimal) -> str:
+    """Total in Mrd. CHF: eine Nachkommastelle, Komma, Apostroph erst ab 1'000."""
+    rounded = value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return f"{rounded:,.1f}".replace(",", "'").replace(".", ",")
+
+
+def _neubau_capacity(block: dict[str, Any], category: str) -> Decimal:
+    entry = block.get(category) or {}
+    assert isinstance(entry, dict)
+    return _decimal(entry.get("neubau_gw", 0)) + _decimal(entry.get("ersatzbau_gw", 0))
+
+
+def _neubau_capacities(data_dir: Path, scenario: str, season: str) -> dict[str, Decimal]:
+    _, prefix = SCENARIOS[scenario]
+    block = _load(data_dir, f"{prefix}_{season}.json").get("bestand_neubau") or {}
+    assert isinstance(block, dict)
+    return {category: _neubau_capacity(block, category) for category in COST_ROWS}
+
+
+def total_row(data_dir: Path, scenario: str) -> str:
+    """FR-015: Total-Band in Mrd. CHF; exakt summiert, erst das Total gerundet."""
+    if scenario == "heute":
+        return DASH
+    sommer = _neubau_capacities(data_dir, scenario, "sommer")
+    winter = _neubau_capacities(data_dir, scenario, "winter")
+    assert sommer == winter, f"Neubau-Kapazitäten {scenario} je Saison unterschiedlich"
+    block = investitionskosten(data_dir, scenario, "winter")
+    lower = Decimal(0)
+    upper = Decimal(0)
+    for category in COST_ROWS:
+        entry = block.get(category)
+        capacity = winter[category]
+        if entry is None or capacity <= 0:
+            continue
+        chf = entry["chf_pro_kw"]
+        if "wert" in chf:
+            lower += capacity * _decimal(chf["wert"])
+            upper += capacity * _decimal(chf["wert"])
+        else:
+            lower += capacity * _decimal(chf["von"])
+            upper += capacity * _decimal(chf["bis"])
+    return f"{_format_mrd(lower / 1000)}{EN_DASH}{_format_mrd(upper / 1000)}"
