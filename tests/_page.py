@@ -16,6 +16,7 @@ SECTION_IDS = [
     "heute",
     "ohne-neue-kernkraftwerke",
     "mit-neuen-kernkraftwerken",
+    "vergleich",
     "methodik",
     "impressum",
 ]
@@ -74,6 +75,13 @@ class PageParser(HTMLParser):
         self.heading_column: dict[str, object] | None = None
         self.nested_sections = 0
         self.section_depth = 0
+        self.tables: list[dict[str, object]] = []
+        self.current_table: dict[str, object] | None = None
+        self.current_row: dict[str, object] | None = None
+        self.current_cell: dict[str, object] | None = None
+        self.in_table_head = False
+        self.in_caption = False
+        self.section_links: dict[str, list[str]] = {}
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
@@ -140,6 +148,31 @@ class PageParser(HTMLParser):
             links = self.current_figure["links"]
             assert isinstance(links, list)
             links.append(attributes["href"])
+        section_href = attributes.get("href")
+        if tag == "a" and self.current_section and section_href:
+            self.section_links.setdefault(self.current_section, []).append(section_href)
+        if tag == "table":
+            self.current_table = {
+                "section": self.current_section,
+                "caption": [],
+                "header": [],
+                "rows": [],
+            }
+            self.tables.append(self.current_table)
+        if tag == "caption" and self.current_table is not None:
+            self.in_caption = True
+        if tag == "thead":
+            self.in_table_head = True
+        if tag == "tbody":
+            self.in_table_head = False
+        if tag == "tr" and self.current_table is not None:
+            self.current_row = {"header": self.in_table_head, "label": "", "scope": "", "cells": []}
+        if tag in ("th", "td") and self.current_row is not None:
+            self.current_cell = {
+                "tag": tag,
+                "scope": attributes.get("scope") or "",
+                "parts": [],
+            }
         if tag == "script":
             self.scripts.append(attributes)
         for attribute in ("src", "href"):
@@ -179,6 +212,32 @@ class PageParser(HTMLParser):
                 _children(self.heading_column, "h3").append(text)
             self.current_heading = None
             self.heading_column = None
+        if tag in ("th", "td") and self.current_cell is not None:
+            parts = _children(self.current_cell, "parts")
+            text = " ".join(" ".join(str(part) for part in parts).split())
+            scope = str(self.current_cell.get("scope") or "")
+            table = self.current_table
+            row = self.current_row
+            if table is not None and row is not None:
+                if bool(row.get("header")):
+                    _children(table, "header").append({"text": text, "scope": scope})
+                elif tag == "th":
+                    row["label"] = text
+                    row["scope"] = scope
+                else:
+                    _children(row, "cells").append(text)
+            self.current_cell = None
+        if tag == "tr" and self.current_row is not None:
+            table = self.current_table
+            if table is not None and not bool(self.current_row.get("header")):
+                _children(table, "rows").append(self.current_row)
+            self.current_row = None
+        if tag == "caption":
+            self.in_caption = False
+        if tag == "thead":
+            self.in_table_head = False
+        if tag == "table":
+            self.current_table = None
         if tag == "figcaption":
             self.in_figcaption = False
         if tag == "figure":
@@ -190,6 +249,10 @@ class PageParser(HTMLParser):
             self.element_stack.pop()
 
     def handle_data(self, data: str) -> None:
+        if self.current_cell is not None:
+            _children(self.current_cell, "parts").append(data)
+        if self.in_caption and self.current_table is not None:
+            _children(self.current_table, "caption").append(data)
         if self.current_heading is not None:
             self.current_heading.append(data)
         if self.current_paragraph is not None:

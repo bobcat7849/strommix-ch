@@ -9,6 +9,7 @@ from typing import cast
 import pytest
 
 from generators.prepare_common import BESTAND_HINWEIS
+from tests import _vergleich
 from tests._page import INDEX, SECTION_IDS, STYLE, parse_index
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,9 +120,7 @@ def test_layout_has_six_unique_figures_in_unchanged_sections() -> None:
 
 
 def test_layout_section_sequence_is_unchanged() -> None:
-    parser = _parse()
-    assert parser.section_ids == SECTION_IDS
-    assert "vergleich" not in parser.section_ids
+    assert _parse().section_ids == SECTION_IDS
 
 
 def test_layout_css_grid_rule_is_inside_the_single_48rem_media_query() -> None:
@@ -542,3 +541,213 @@ def test_all_used_sources_are_named_and_linked() -> None:
         "ethz.ch/de/news-und-veranstaltungen",
     ):
         assert host_or_path in links
+
+
+DATA = ROOT / "data"
+CAPTION_SOMMER = "Sommer"
+CAPTION_WINTER = "Winter"
+CAPTION_KOSTEN = "Investitionskosten der Neubauten (CHF/kW)"
+SECTIONS_KOSTEN = {
+    "ohne": "ohne-neue-kernkraftwerke",
+    "mit": "mit-neuen-kernkraftwerken",
+}
+
+
+def _vergleich_tables() -> list[dict[str, object]]:
+    return [table for table in _parse().tables if table.get("section") == "vergleich"]
+
+
+def _table_text(table: dict[str, object], key: str) -> str:
+    parts = table[key]
+    assert isinstance(parts, list)
+    return " ".join(" ".join(str(part) for part in parts).split())
+
+
+def _table_by_caption(caption: str) -> dict[str, object]:
+    captions = [_table_text(table, "caption") for table in _vergleich_tables()]
+    assert captions.count(caption) == 1, captions
+    return _vergleich_tables()[captions.index(caption)]
+
+
+def _header_cells(table: dict[str, object]) -> list[dict[str, object]]:
+    header = table["header"]
+    assert isinstance(header, list)
+    return cast(list[dict[str, object]], header)
+
+
+def _row_cells(table: dict[str, object]) -> list[dict[str, object]]:
+    rows = table["rows"]
+    assert isinstance(rows, list)
+    return cast(list[dict[str, object]], rows)
+
+
+def _cells(row: dict[str, object]) -> list[str]:
+    cells = row["cells"]
+    assert isinstance(cells, list)
+    return [str(cell) for cell in cells]
+
+
+def _scenario_column(table: dict[str, object], header: str) -> int:
+    texts = [str(cell["text"]) for cell in _header_cells(table)]
+    assert header in texts, (header, texts)
+    return texts.index(header) - 1
+
+
+def test_vergleich_section_has_three_tables_with_captions() -> None:
+    tables = _vergleich_tables()
+    assert len(tables) == 3
+    assert [_table_text(table, "caption") for table in tables] == [
+        CAPTION_SOMMER,
+        CAPTION_WINTER,
+        CAPTION_KOSTEN,
+    ]
+
+
+def test_vergleich_season_tables_have_four_headers_and_seven_rows() -> None:
+    expected_headers = ["Grösse", *(header for header, _ in _vergleich.SCENARIOS.values())]
+    for caption in (CAPTION_SOMMER, CAPTION_WINTER):
+        table = _table_by_caption(caption)
+        header = _header_cells(table)
+        assert [str(cell["scope"]) for cell in header] == ["col"] * 4, caption
+        assert [str(cell["text"]) for cell in header] == expected_headers, caption
+        rows = _row_cells(table)
+        assert len(rows) == 7, caption
+        assert [str(row["scope"]) for row in rows] == ["row"] * 7, caption
+        assert [str(row["label"]) for row in rows] == list(_vergleich.SEASON_ROWS.values()), caption
+        for row in rows:
+            assert len(_cells(row)) == 3, (caption, row["label"])
+
+
+def test_vergleich_season_cells_match_oracle() -> None:
+    for season, caption in (("sommer", CAPTION_SOMMER), ("winter", CAPTION_WINTER)):
+        expected = _vergleich.season_cells(DATA, season)
+        table = _table_by_caption(caption)
+        rows = {str(row["label"]): row for row in _row_cells(table)}
+        for scenario, (header, _) in _vergleich.SCENARIOS.items():
+            column = _scenario_column(table, header)
+            for label, soll in expected[scenario].items():
+                ist = _cells(rows[label])[column]
+                assert ist == soll, (
+                    f"Tabelle {caption}, Zeile {label}, Spalte {header}: Soll {soll!r}, Ist {ist!r}"
+                )
+
+
+def test_vergleich_cost_table_has_six_rows_and_heute_dash() -> None:
+    table = _table_by_caption(CAPTION_KOSTEN)
+    assert [str(cell["scope"]) for cell in _header_cells(table)] == ["col"] * 4
+    rows = _row_cells(table)
+    assert len(rows) == 6
+    assert [str(row["label"]) for row in rows] == list(_vergleich.COST_ROWS)
+    for row in rows:
+        assert str(row["scope"]) == "row"
+        cells = _cells(row)
+        assert len(cells) == 3
+        assert cells[0] == _vergleich.DASH, (row["label"], cells[0])
+
+
+def test_vergleich_cost_cells_match_investitionskosten_block() -> None:
+    expected = _vergleich.cost_cells(DATA)
+    table = _table_by_caption(CAPTION_KOSTEN)
+    rows = {str(row["label"]): row for row in _row_cells(table)}
+    for category, per_scenario in expected.items():
+        for scenario, (header, _) in _vergleich.SCENARIOS.items():
+            column = _scenario_column(table, header)
+            ist = _cells(rows[category])[column]
+            soll = per_scenario[scenario]
+            assert ist == soll, (
+                f"Tabelle {CAPTION_KOSTEN}, Zeile {category}, Spalte {header}: "
+                f"Soll {soll!r}, Ist {ist!r}"
+            )
+
+
+def test_vergleich_cost_cells_match_diagram_kosten_lines() -> None:
+    figures = _parse().figures
+    for scenario, section in SECTIONS_KOSTEN.items():
+        kosten = " ".join(_kosten(figure) for figure in figures if figure.get("section") == section)
+        block = _vergleich.investitionskosten(DATA, scenario, "winter")
+        for category in _vergleich.COST_ROWS:
+            entry = block.get(category)
+            if entry is None:
+                continue
+            for part in _vergleich.cost_parts(entry):
+                assert part in kosten, (
+                    f"Kostenzeile {scenario}, Kategorie {category}: {part!r} fehlt"
+                )
+
+
+def test_vergleich_cost_blocks_and_lines_are_identical_between_seasons() -> None:
+    for scenario in SECTIONS_KOSTEN:
+        sommer = _vergleich.investitionskosten(DATA, scenario, "sommer")
+        winter = _vergleich.investitionskosten(DATA, scenario, "winter")
+        assert sommer == winter, scenario
+    figures = _parse().figures
+    for section in SECTIONS_KOSTEN.values():
+        lines = [_kosten(figure) for figure in figures if figure.get("section") == section]
+        assert len(lines) == 2
+        assert lines[0] == lines[1], section
+
+
+def test_vergleich_intro_links_methodik_and_names_reference_days() -> None:
+    parser = _parse()
+    assert "#methodik" in parser.section_links.get("vergleich", [])
+    intro = " ".join(" ".join(parser.section_intros["vergleich"]).split())
+    assert "2024-08-20" in intro, intro
+    assert "2024-01-23" in intro, intro
+
+
+def test_methodik_documents_vergleich_aggregation_and_rounding() -> None:
+    methodik = " ".join(" ".join(_parse().section_text["methodik"]).split())
+    for keyword in (
+        "Vergleichstabellen",
+        "Maximum der 24 Stundenwerte",
+        "Tagessumme",
+        "1 GW über eine Stunde = 1 GWh",
+        "Nettoimport-Spanne",
+        "kaufmännisch",
+        "ROUND_HALF_UP",
+        "0,1 GW",
+        "ganze GWh",
+        "unter 0,5 GWh",
+        "gerundet 0",
+        "massgebend",
+        "Kurerklärung",
+        "alt-Text",
+    ):
+        assert keyword in methodik, keyword
+
+
+def test_vergleich_table_css_keeps_four_columns_without_cards() -> None:
+    style = STYLE.read_text(encoding="utf-8")
+    table_rule = re.search(r"(?<![-\w.])table\s*\{([^}]*)\}", style)
+    assert table_rule, "keine table-Regel in style.css"
+    declarations = " ".join(table_rule.group(1).split())
+    assert "width: 100%" in declarations
+    assert "border-collapse: collapse" in declarations
+    cell_rule = re.search(r"th,\s*td\s*\{([^}]*)\}", style)
+    assert cell_rule, "keine th/td-Regel in style.css"
+    relevant = f"{declarations} {' '.join(cell_rule.group(1).split())}"
+    assert "min-width" not in relevant
+    assert "nowrap" not in relevant
+    assert "white-space" not in relevant
+
+
+def test_vergleich_oracle_rounds_half_up_away_from_zero() -> None:
+    assert _vergleich.format_peak(0.15) == "0,2"
+    assert _vergleich.format_peak(-0.15) == "\u22120,2"
+    assert _vergleich.format_peak(14.44) == "14,4"
+    assert _vergleich.format_energy([0.5]) == "1"
+    assert _vergleich.format_energy([0.4]) == "0"
+    assert _vergleich.format_energy([-0.4]) == "0"
+
+
+def test_vergleich_oracle_formats_de_ch() -> None:
+    assert _vergleich.format_peak(-5.2) == "\u22125,2"
+    assert _vergleich.format_energy([1234.0]) == "1'234"
+    assert _vergleich.format_energy([-1234.0]) == "\u22121'234"
+    assert _vergleich.format_span([-5.2, -0.3]) == "\u22125,2 bis \u22120,3 GW"
+    entry = {
+        "chf_pro_kw": {"von": 5000.0, "bis": 12000.0},
+        "anker": {"wert": 8780.0},
+    }
+    assert _vergleich.format_cost_entry(entry) == "5'000\u201312'000 (Anker 8'780)"
+    assert _vergleich.cost_parts({"chf_pro_kw": {"wert": 755.0}}) == ("755",)
